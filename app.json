@@ -11,6 +11,9 @@
     },
     "android": {
       "package": "com.hqos.app"
+    },
+    "web": {
+      "bundler": "metro"
     }
   }
 }
