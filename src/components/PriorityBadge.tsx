@@ -1,0 +1,52 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { QueuePriority } from '../types/domain';
+import { priorityColors, spacing, radii, typography } from '../theme';
+
+interface PriorityBadgeProps {
+  priority: QueuePriority;
+  size?: 'sm' | 'md';
+}
+
+export function PriorityBadge({ priority, size = 'md' }: PriorityBadgeProps) {
+  const pc = priorityColors[priority];
+  const isSmall = size === 'sm';
+  return (
+    <View
+      style={[
+        styles.badge,
+        { backgroundColor: pc.bg },
+        isSmall && styles.badgeSmall,
+      ]}
+    >
+      <Text
+        style={[
+          styles.text,
+          { color: pc.text },
+          isSmall && styles.textSmall,
+        ]}
+      >
+        {pc.label}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    alignSelf: 'flex-start',
+  },
+  badgeSmall: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  text: {
+    ...typography.caption,
+    fontWeight: '700',
+  },
+  textSmall: {
+    fontSize: 10,
+  },
+});

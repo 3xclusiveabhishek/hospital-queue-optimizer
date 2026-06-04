@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Hospital Queue Optimizer",
+    "slug": "hospital-queue-optimizer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hqos.app"
+    },
+    "android": {
+      "package": "com.hqos.app"
+    }
+  }
+}
