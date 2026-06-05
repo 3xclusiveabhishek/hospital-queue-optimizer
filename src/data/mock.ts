@@ -379,7 +379,7 @@ export const mockAuditLog: AuditEntry[] = [
     performedBy: 'demo-nurse-001',
     performedByRole: 'nurse',
     targetId: 'Q-1001',
-    details: 'Triage score 92 → Priority: Critical. Immediate attention required.',
+    details: 'Triage score 92 -> Priority: Critical. Immediate attention required.',
     timestamp: '2026-06-04T10:18:00Z',
   },
   {
@@ -388,7 +388,7 @@ export const mockAuditLog: AuditEntry[] = [
     performedBy: 'demo-nurse-001',
     performedByRole: 'nurse',
     targetId: 'Q-1002',
-    details: 'Nurse override: Medium → High. Patient showing signs of dehydration.',
+    details: 'Nurse override: Medium -> High. Patient showing signs of dehydration.',
     timestamp: '2026-06-04T10:25:00Z',
   },
   {

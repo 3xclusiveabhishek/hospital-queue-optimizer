@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,54 +11,45 @@ import {
 } from 'react-native';
 import { colors, typography, spacing, radii, elevation, layout } from '../../theme';
 import { useAuthStore } from '../../store/authStore';
+import { UserRole } from '../../types/domain';
+
+const demoRoles: { role: UserRole; code: string; name: string; desc: string; color: string }[] = [
+  { role: 'doctor', code: 'DR', name: 'Doctor', desc: 'Assigned patients and care flow', color: colors.warning },
+  { role: 'nurse', code: 'NR', name: 'Nurse', desc: 'Triage and priority scoring', color: colors.success },
+  { role: 'patient', code: 'PT', name: 'Patient', desc: 'Queue position and hospital finder', color: colors.primary },
+  { role: 'admin', code: 'AD', name: 'Admin', desc: 'Analytics, resources, and audit', color: colors.ai },
+];
 
 export function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isFocusedEmail, setIsFocusedEmail] = useState(false);
   const [isFocusedPassword, setIsFocusedPassword] = useState(false);
-
   const demoLogin = useAuthStore((s) => s.demoLogin);
 
   const handleLogin = () => {
-    // In production, call API. For now, go to role select.
     navigation.navigate('RoleSelect');
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Header with gradient feel */}
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.headerBlock}>
           <View style={styles.logoCircle}>
             <Text style={styles.logoText}>H+</Text>
           </View>
           <Text style={styles.appName}>Hospital Smart Queue</Text>
-          <Text style={styles.tagline}>
-            AI-assisted triage & resource optimization
-          </Text>
+          <Text style={styles.tagline}>AI assisted triage and resource optimization</Text>
         </View>
 
-        {/* Login form */}
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Sign In</Text>
-          <Text style={styles.formSubtitle}>
-            Access your hospital queue dashboard
-          </Text>
+          <Text style={styles.formSubtitle}>Access the hospital queue dashboard.</Text>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email</Text>
             <TextInput
-              style={[
-                styles.input,
-                isFocusedEmail && styles.inputFocused,
-              ]}
+              style={[styles.input, isFocusedEmail && styles.inputFocused]}
               placeholder="you@hospital.com"
               placeholderTextColor={colors.textTertiary}
               keyboardType="email-address"
@@ -74,10 +64,7 @@ export function LoginScreen({ navigation }: any) {
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
             <TextInput
-              style={[
-                styles.input,
-                isFocusedPassword && styles.inputFocused,
-              ]}
+              style={[styles.input, isFocusedPassword && styles.inputFocused]}
               placeholder="Enter your password"
               placeholderTextColor={colors.textTertiary}
               secureTextEntry
@@ -88,88 +75,34 @@ export function LoginScreen({ navigation }: any) {
             />
           </View>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.loginButton,
-              pressed && styles.loginButtonPressed,
-            ]}
-            onPress={handleLogin}
-          >
-            <Text style={styles.loginButtonText}>Sign In</Text>
+          <Pressable style={({ pressed }) => [styles.loginButton, pressed && styles.loginButtonPressed]} onPress={handleLogin}>
+            <Text style={styles.loginButtonText}>Choose role</Text>
           </Pressable>
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or quick demo</Text>
+            <Text style={styles.dividerText}>quick demo</Text>
             <View style={styles.dividerLine} />
           </View>
 
-          {/* Demo role cards */}
-          <Text style={styles.demoLabel}>Select a role to demo:</Text>
-          <Pressable
-            style={({ pressed }) => [
-              styles.roleButton,
-              { borderColor: colors.danger },
-              pressed && styles.roleButtonPressed,
-            ]}
-            onPress={() => demoLogin('doctor')}
-          >
-            <Text style={[styles.roleIcon]}>🩺</Text>
-            <View style={styles.roleInfo}>
-              <Text style={styles.roleName}>Doctor</Text>
-              <Text style={styles.roleDesc}>Queue management & patient treatment</Text>
-            </View>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.roleButton,
-              { borderColor: colors.success },
-              pressed && styles.roleButtonPressed,
-            ]}
-            onPress={() => demoLogin('nurse')}
-          >
-            <Text style={[styles.roleIcon]}>👩‍⚕️</Text>
-            <View style={styles.roleInfo}>
-              <Text style={styles.roleName}>Nurse</Text>
-              <Text style={styles.roleDesc}>Triage assessment & priority assignment</Text>
-            </View>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.roleButton,
-              { borderColor: colors.primary },
-              pressed && styles.roleButtonPressed,
-            ]}
-            onPress={() => demoLogin('patient')}
-          >
-            <Text style={[styles.roleIcon]}>🧑</Text>
-            <View style={styles.roleInfo}>
-              <Text style={styles.roleName}>Patient</Text>
-              <Text style={styles.roleDesc}>Check-in, queue position & updates</Text>
-            </View>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.roleButton,
-              { borderColor: colors.ai },
-              pressed && styles.roleButtonPressed,
-            ]}
-            onPress={() => demoLogin('admin')}
-          >
-            <Text style={[styles.roleIcon]}>⚙️</Text>
-            <View style={styles.roleInfo}>
-              <Text style={styles.roleName}>Admin</Text>
-              <Text style={styles.roleDesc}>Analytics, resources & audit logs</Text>
-            </View>
-          </Pressable>
+          {demoRoles.map((item) => (
+            <Pressable
+              key={item.role}
+              style={({ pressed }) => [styles.roleButton, { borderColor: item.color }, pressed && styles.roleButtonPressed]}
+              onPress={() => demoLogin(item.role)}
+            >
+              <View style={[styles.roleCode, { backgroundColor: item.color + '18' }]}>
+                <Text style={[styles.roleCodeText, { color: item.color }]}>{item.code}</Text>
+              </View>
+              <View style={styles.roleInfo}>
+                <Text style={styles.roleName}>{item.name}</Text>
+                <Text style={styles.roleDesc}>{item.desc}</Text>
+              </View>
+            </Pressable>
+          ))}
         </View>
 
-        <Text style={styles.footer}>
-          Hospital Smart Queue System v0.1.0
-        </Text>
+        <Text style={styles.footer}>Hospital Smart Queue System v0.1.0</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -238,7 +171,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.xs,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    fontWeight: '800',
   },
   input: {
     height: layout.input.height,
@@ -284,11 +217,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     marginHorizontal: spacing.md,
   },
-  demoLabel: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    marginBottom: spacing.md,
-  },
   roleButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -302,9 +230,17 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     transform: [{ scale: 0.98 }],
   },
-  roleIcon: {
-    fontSize: 28,
+  roleCode: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     marginRight: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roleCodeText: {
+    ...typography.headingSmall,
+    fontWeight: '800',
   },
   roleInfo: {
     flex: 1,

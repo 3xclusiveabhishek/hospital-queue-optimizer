@@ -5,7 +5,7 @@ import { OverviewScreen } from '../screens/OverviewScreen';
 import { QueueScreen } from '../screens/QueueScreen';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { TriageScreen } from '../screens/TriageScreen';
-import { colors, typography, spacing } from '../theme';
+import { colors, typography } from '../theme';
 import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types/domain';
 
@@ -19,10 +19,6 @@ export type RootTabParamList = {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
-/**
- * Define which tabs each role can see.
- * All roles see Overview and Queue.
- */
 const roleTabs: Record<UserRole, (keyof RootTabParamList)[]> = {
   patient: ['Overview', 'Queue'],
   nurse: ['Overview', 'Queue', 'Triage', 'Resources'],
@@ -30,12 +26,12 @@ const roleTabs: Record<UserRole, (keyof RootTabParamList)[]> = {
   admin: ['Overview', 'Queue', 'Triage', 'Resources', 'Analytics'],
 };
 
-const tabIcons: Record<keyof RootTabParamList, { active: string; inactive: string }> = {
-  Overview: { active: '🏠', inactive: '🏠' },
-  Queue: { active: '📋', inactive: '📋' },
-  Triage: { active: '🩺', inactive: '🩺' },
-  Resources: { active: '🏥', inactive: '🏥' },
-  Analytics: { active: '📊', inactive: '📊' },
+const tabIcons: Record<keyof RootTabParamList, string> = {
+  Overview: 'HM',
+  Queue: 'QU',
+  Triage: 'TR',
+  Resources: 'RS',
+  Analytics: 'AN',
 };
 
 const tabLabels: Record<keyof RootTabParamList, string> = {
@@ -95,11 +91,7 @@ export function AppNavigator() {
           component={allScreens[tabName]}
           options={{
             title: tabLabels[tabName],
-            tabBarIcon: ({ focused }) => (
-              <Text style={styles.tabIcon}>
-                {focused ? tabIcons[tabName].active : tabIcons[tabName].inactive}
-              </Text>
-            ),
+            tabBarIcon: () => <Text style={styles.tabIcon}>{tabIcons[tabName]}</Text>,
           }}
         />
       ))}
@@ -109,6 +101,7 @@ export function AppNavigator() {
 
 const styles = StyleSheet.create({
   tabIcon: {
-    fontSize: 20,
+    ...typography.tiny,
+    fontWeight: '800',
   },
 });

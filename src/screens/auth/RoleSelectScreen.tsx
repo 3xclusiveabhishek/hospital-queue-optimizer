@@ -6,7 +6,7 @@ import { UserRole } from '../../types/domain';
 
 interface RoleOption {
   role: UserRole;
-  icon: string;
+  code: string;
   title: string;
   description: string;
   accent: string;
@@ -15,30 +15,30 @@ interface RoleOption {
 const roles: RoleOption[] = [
   {
     role: 'patient',
-    icon: '🧑',
+    code: 'PT',
     title: 'Patient',
-    description: 'Self check-in, view queue position, get real-time updates on your wait time',
+    description: 'Self check-in, queue position, wait-time updates, and nearby hospital load.',
     accent: colors.primary,
   },
   {
     role: 'nurse',
-    icon: '👩‍⚕️',
+    code: 'NR',
     title: 'Nurse',
-    description: 'Perform triage assessments, capture vitals, assign severity, override priorities',
+    description: 'Triage assessments, vitals, risk flags, priority scoring, and overrides.',
     accent: colors.success,
   },
   {
     role: 'doctor',
-    icon: '🩺',
+    code: 'DR',
     title: 'Doctor',
-    description: 'View assigned patients, manage treatment queue, update patient status',
+    description: 'Assigned patients, next case, treatment status, and urgent worklist.',
     accent: colors.warning,
   },
   {
     role: 'admin',
-    icon: '⚙️',
+    code: 'AD',
     title: 'Administrator',
-    description: 'Manage resources, view analytics, audit trail, system configuration',
+    description: 'Operations dashboard, resources, surge forecast, and audit trail.',
     accent: colors.ai,
   },
 ];
@@ -49,10 +49,10 @@ export function RoleSelectScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Text style={styles.eyebrow}>Hackathon demo</Text>
         <Text style={styles.title}>Select Your Role</Text>
         <Text style={styles.subtitle}>
-          Choose a role to explore the system. Each role has a different
-          dashboard and set of actions.
+          Each role opens a different dashboard so judges can see the complete hospital flow.
         </Text>
       </View>
 
@@ -60,27 +60,23 @@ export function RoleSelectScreen() {
         {roles.map((r) => (
           <Pressable
             key={r.role}
-            style={({ pressed }) => [
-              styles.card,
-              { borderLeftColor: r.accent },
-              pressed && styles.cardPressed,
-            ]}
+            style={({ pressed }) => [styles.card, { borderLeftColor: r.accent }, pressed && styles.cardPressed]}
             onPress={() => demoLogin(r.role)}
           >
             <View style={[styles.iconCircle, { backgroundColor: r.accent + '18' }]}>
-              <Text style={styles.icon}>{r.icon}</Text>
+              <Text style={[styles.icon, { color: r.accent }]}>{r.code}</Text>
             </View>
             <View style={styles.cardContent}>
               <Text style={styles.cardTitle}>{r.title}</Text>
               <Text style={styles.cardDesc}>{r.description}</Text>
             </View>
-            <Text style={styles.arrow}>→</Text>
+            <Text style={styles.arrow}>Go</Text>
           </Pressable>
         ))}
       </View>
 
       <Text style={styles.hint}>
-        This is a demo mode. In production, roles are assigned during registration.
+        Demo mode uses mock data now. Production roles should come from authenticated RBAC.
       </Text>
     </View>
   );
@@ -96,9 +92,16 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: spacing['3xl'],
   },
+  eyebrow: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
   title: {
     ...typography.displayLarge,
     color: colors.textPrimary,
+    marginTop: spacing.xs,
   },
   subtitle: {
     ...typography.bodyMedium,
@@ -131,7 +134,8 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   icon: {
-    fontSize: 24,
+    ...typography.headingSmall,
+    fontWeight: '800',
   },
   cardContent: {
     flex: 1,
@@ -147,8 +151,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   arrow: {
-    ...typography.headingLarge,
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '800',
     marginLeft: spacing.sm,
   },
   hint: {

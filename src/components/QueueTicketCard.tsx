@@ -1,12 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { QueuePriority, QueueStatus, QueueTicket } from '../types/domain';
+import { QueueStatus, QueueTicket } from '../types/domain';
 import { colors, typography, spacing, radii, elevation, priorityColors } from '../theme';
 
 interface QueueTicketCardProps {
   ticket: QueueTicket;
   onPress?: () => void;
-  showActions?: boolean;
   compact?: boolean;
 }
 
@@ -34,71 +33,35 @@ export function QueueTicketCard({ ticket, onPress, compact }: QueueTicketCardPro
   const pc = priorityColors[ticket.priority];
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
-      onPress={onPress}
-    >
-      {/* Priority accent bar */}
+    <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={onPress}>
       <View style={[styles.accentBar, { backgroundColor: pc.text }]} />
-
       <View style={styles.content}>
-        {/* Top row: Name + Token */}
         <View style={styles.topRow}>
           <View style={styles.nameBlock}>
-            <Text style={styles.patientName} numberOfLines={1}>
-              {ticket.patientName}
-            </Text>
+            <Text style={styles.patientName} numberOfLines={1}>{ticket.patientName}</Text>
             <Text style={styles.tokenText}>Token #{ticket.tokenNumber}</Text>
           </View>
           <View style={[styles.priorityBadge, { backgroundColor: pc.bg }]}>
-            <Text style={[styles.priorityText, { color: pc.text }]}>
-              {pc.label}
-            </Text>
+            <Text style={[styles.priorityText, { color: pc.text }]}>{pc.label}</Text>
           </View>
         </View>
 
-        {/* Symptoms */}
-        {!compact && (
-          <Text style={styles.symptoms} numberOfLines={2}>
-            {ticket.symptoms}
-          </Text>
-        )}
+        {!compact ? <Text style={styles.symptoms} numberOfLines={2}>{ticket.symptoms}</Text> : null}
 
-        {/* Bottom row: Status + Wait + Score */}
         <View style={styles.bottomRow}>
           <View style={styles.statusChip}>
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: statusColors[ticket.status] },
-              ]}
-            />
-            <Text style={styles.statusText}>
-              {statusLabels[ticket.status]}
-            </Text>
+            <View style={[styles.statusDot, { backgroundColor: statusColors[ticket.status] }]} />
+            <Text style={styles.statusText}>{statusLabels[ticket.status]}</Text>
           </View>
 
           {ticket.status === 'waiting' || ticket.status === 'triaged' ? (
             <View style={styles.waitChip}>
-              <Text style={styles.waitIcon}>⏱</Text>
-              <Text style={styles.waitText}>
-                {ticket.estimatedWaitMinutes} min
-              </Text>
+              <Text style={styles.waitText}>ETA {ticket.estimatedWaitMinutes} min</Text>
             </View>
           ) : null}
 
-          {ticket.queuePosition > 0 && (
-            <Text style={styles.queuePos}>#{ticket.queuePosition} in queue</Text>
-          )}
-
-          {ticket.triageScore !== undefined && (
-            <Text style={styles.triageScore}>
-              Score: {ticket.triageScore}
-            </Text>
-          )}
+          {ticket.queuePosition > 0 ? <Text style={styles.queuePos}>#{ticket.queuePosition} in queue</Text> : null}
+          {ticket.triageScore !== undefined ? <Text style={styles.triageScore}>Score {ticket.triageScore}</Text> : null}
         </View>
       </View>
     </Pressable>
@@ -150,7 +113,7 @@ const styles = StyleSheet.create({
   },
   priorityText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   symptoms: {
     ...typography.bodySmall,
@@ -184,21 +147,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   waitChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.warningBg,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
   },
-  waitIcon: {
-    fontSize: 10,
-    marginRight: 3,
-  },
   waitText: {
     ...typography.tiny,
     color: colors.warning,
-    fontWeight: '600',
+    fontWeight: '800',
   },
   queuePos: {
     ...typography.tiny,
@@ -207,6 +164,6 @@ const styles = StyleSheet.create({
   triageScore: {
     ...typography.tiny,
     color: colors.ai,
-    fontWeight: '600',
+    fontWeight: '800',
   },
 });

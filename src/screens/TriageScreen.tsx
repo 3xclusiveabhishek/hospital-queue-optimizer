@@ -9,27 +9,25 @@ import {
   View,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { colors, typography, spacing, radii, elevation, layout } from '../theme';
-import {
-  computeTriageScore,
-  scoreToPriority,
-  severityBands,
-} from '../utils/triageEngine';
+import { colors, typography, spacing, radii, elevation, layout, priorityColors } from '../theme';
+import { computeTriageScore, scoreToPriority, severityBands } from '../utils/triageEngine';
 import { QueuePriority, SymptomCategory, VitalSigns } from '../types/domain';
 import { useQueueStore } from '../store/queueStore';
-import { priorityColors } from '../theme';
 
-const symptomCategories: { key: SymptomCategory; label: string; icon: string }[] = [
-  { key: 'chest_pain', label: 'Chest Pain', icon: '💔' },
-  { key: 'breathing', label: 'Breathing', icon: '🫁' },
-  { key: 'neurological', label: 'Neurological', icon: '🧠' },
-  { key: 'trauma', label: 'Trauma', icon: '🦴' },
-  { key: 'abdominal', label: 'Abdominal', icon: '🤢' },
-  { key: 'fever', label: 'Fever', icon: '🌡' },
-  { key: 'bleeding', label: 'Bleeding', icon: '🩸' },
-  { key: 'cardiac', label: 'Cardiac', icon: '❤️' },
-  { key: 'allergic', label: 'Allergic', icon: '⚠️' },
-  { key: 'other', label: 'Other', icon: '📋' },
+const symptomCategories: { key: SymptomCategory; label: string; code: string }[] = [
+  { key: 'chest_pain', label: 'Chest Pain', code: 'CP' },
+  { key: 'breathing', label: 'Breathing', code: 'BR' },
+  { key: 'neurological', label: 'Neurological', code: 'NE' },
+  { key: 'trauma', label: 'Trauma', code: 'TR' },
+  { key: 'abdominal', label: 'Abdominal', code: 'AB' },
+  { key: 'fever', label: 'Fever', code: 'FV' },
+  { key: 'bleeding', label: 'Bleeding', code: 'BL' },
+  { key: 'cardiac', label: 'Cardiac', code: 'CA' },
+  { key: 'allergic', label: 'Allergic', code: 'AL' },
+  { key: 'mental_health', label: 'Mental Health', code: 'MH' },
+  { key: 'pediatric', label: 'Pediatric', code: 'PD' },
+  { key: 'obstetric', label: 'Obstetric', code: 'OB' },
+  { key: 'other', label: 'Other', code: 'OT' },
 ];
 
 const defaultVitals: VitalSigns = {
@@ -44,9 +42,8 @@ const defaultVitals: VitalSigns = {
 
 export function TriageScreen() {
   const [chiefComplaint, setChiefComplaint] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<Set<SymptomCategory>>(
-    new Set()
-  );
+  const [patientName, setPatientName] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<Set<SymptomCategory>>(new Set());
   const [vitals, setVitals] = useState<VitalSigns>(defaultVitals);
   const [overridePriority, setOverridePriority] = useState<QueuePriority | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
@@ -54,11 +51,10 @@ export function TriageScreen() {
   const addTicket = useQueueStore((s) => s.addTicket);
   const tickets = useQueueStore((s) => s.tickets);
 
-  // Build symptom entries from selected categories
   const symptomEntries = Array.from(selectedCategories).map((cat) => ({
     category: cat,
     description: chiefComplaint,
-    severity: (vitals.painLevel >= 7 ? 4 : vitals.painLevel >= 4 ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
+    severity: (vitals.painLevel >= 8 ? 5 : vitals.painLevel >= 6 ? 4 : vitals.painLevel >= 4 ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
     durationMinutes: 30,
     isOngoing: true,
   }));
@@ -67,6 +63,8 @@ export function TriageScreen() {
   const suggestedPriority = scoreToPriority(score);
   const finalPriority = overridePriority ?? suggestedPriority;
   const pc = priorityColors[finalPriority];
+  const riskFlags = getRiskFlags(vitals, selectedCategories);
+  const aiConfidence = Math.min(96, 68 + Math.round(score / 4));
 
   const toggleCategory = (cat: SymptomCategory) => {
     setSelectedCategories((prev) => {
@@ -90,16 +88,20 @@ export function TriageScreen() {
       Alert.alert('Required', 'Please select at least one symptom category.');
       return;
     }
+    if (overridePriority && !overrideReason.trim()) {
+      Alert.alert('Override reason required', 'Please document why the nurse changed the priority.');
+      return;
+    }
 
     const newTicket = {
       id: `Q-${2000 + tickets.length}`,
       patientId: `P-NEW-${Date.now()}`,
-      patientName: 'New Patient',
+      patientName: patientName.trim() || 'New Patient',
       tokenNumber: 52 + tickets.length,
       priority: finalPriority,
       status: 'triaged' as const,
       symptoms: chiefComplaint,
-      estimatedWaitMinutes: finalPriority === 'critical' ? 0 : finalPriority === 'high' ? 10 : 25,
+      estimatedWaitMinutes: finalPriority === 'critical' ? 0 : finalPriority === 'high' ? 10 : finalPriority === 'medium' ? 25 : 45,
       queuePosition: tickets.length + 1,
       triageScore: score,
       checkedInAt: new Date().toISOString(),
@@ -108,12 +110,12 @@ export function TriageScreen() {
 
     addTicket(newTicket);
     Alert.alert(
-      'Triage Complete',
+      'Triage complete',
       `Priority: ${pc.label}\nScore: ${score}/100\nToken: #${newTicket.tokenNumber}`,
       [{ text: 'OK' }]
     );
 
-    // Reset form
+    setPatientName('');
     setChiefComplaint('');
     setSelectedCategories(new Set());
     setVitals(defaultVitals);
@@ -122,19 +124,29 @@ export function TriageScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Text style={styles.eyebrow}>AI assisted, nurse verified</Text>
       <Text style={styles.title}>Triage Assessment</Text>
-      <Text style={styles.subtitle}>
-        Capture symptoms and vitals for automated severity scoring
-      </Text>
+      <Text style={styles.subtitle}>Capture symptoms, vitals, score reasoning, and override documentation.</Text>
 
-      {/* ── Chief Complaint ── */}
+      <View style={styles.flowCard}>
+        {['Intake', 'Vitals', 'Rules', 'Review', 'Queue'].map((step, index) => (
+          <View key={step} style={styles.flowStep}>
+            <Text style={styles.flowIndex}>{index + 1}</Text>
+            <Text style={styles.flowLabel}>{step}</Text>
+          </View>
+        ))}
+      </View>
+
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Chief Complaint</Text>
+        <Text style={styles.cardTitle}>Patient intake</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Patient name (optional)"
+          placeholderTextColor={colors.textTertiary}
+          value={patientName}
+          onChangeText={setPatientName}
+        />
         <TextInput
           style={styles.textArea}
           placeholder="Describe the primary complaint, onset, duration..."
@@ -146,10 +158,9 @@ export function TriageScreen() {
         />
       </View>
 
-      {/* ── Symptom Categories ── */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Symptom Categories</Text>
-        <Text style={styles.cardSubtitle}>Select all that apply</Text>
+        <Text style={styles.cardTitle}>Symptom categories</Text>
+        <Text style={styles.cardSubtitle}>Select all that apply.</Text>
         <View style={styles.chipGrid}>
           {symptomCategories.map((cat) => {
             const isSelected = selectedCategories.has(cat.key);
@@ -159,107 +170,60 @@ export function TriageScreen() {
                 style={[styles.catChip, isSelected && styles.catChipSelected]}
                 onPress={() => toggleCategory(cat.key)}
               >
-                <Text style={styles.catIcon}>{cat.icon}</Text>
-                <Text
-                  style={[
-                    styles.catLabel,
-                    isSelected && styles.catLabelSelected,
-                  ]}
-                >
-                  {cat.label}
-                </Text>
+                <Text style={[styles.catCode, isSelected && styles.catCodeSelected]}>{cat.code}</Text>
+                <Text style={[styles.catLabel, isSelected && styles.catLabelSelected]}>{cat.label}</Text>
               </Pressable>
             );
           })}
         </View>
       </View>
 
-      {/* ── Vital Signs ── */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Vital Signs</Text>
-
-        <VitalRow
-          label="Systolic BP"
-          unit="mmHg"
-          value={vitals.systolicBP}
-          min={60}
-          max={240}
-          onChange={(v) => updateVital('systolicBP', v)}
-          danger={vitals.systolicBP > 180 || vitals.systolicBP < 90}
-        />
-        <VitalRow
-          label="Diastolic BP"
-          unit="mmHg"
-          value={vitals.diastolicBP}
-          min={40}
-          max={140}
-          onChange={(v) => updateVital('diastolicBP', v)}
-          danger={vitals.diastolicBP > 120 || vitals.diastolicBP < 60}
-        />
-        <VitalRow
-          label="Heart Rate"
-          unit="bpm"
-          value={vitals.heartRate}
-          min={30}
-          max={200}
-          onChange={(v) => updateVital('heartRate', v)}
-          danger={vitals.heartRate > 130 || vitals.heartRate < 50}
-        />
-        <VitalRow
-          label="Resp. Rate"
-          unit="/min"
-          value={vitals.respiratoryRate}
-          min={5}
-          max={50}
-          onChange={(v) => updateVital('respiratoryRate', v)}
-          danger={vitals.respiratoryRate > 30 || vitals.respiratoryRate < 10}
-        />
-        <VitalRow
-          label="Temperature"
-          unit="°C"
-          value={vitals.temperature}
-          min={34}
-          max={42}
-          step={0.1}
-          onChange={(v) => updateVital('temperature', Math.round(v * 10) / 10)}
-          danger={vitals.temperature > 40 || vitals.temperature < 35}
-        />
-        <VitalRow
-          label="SpO₂"
-          unit="%"
-          value={vitals.oxygenSaturation}
-          min={70}
-          max={100}
-          onChange={(v) => updateVital('oxygenSaturation', v)}
-          danger={vitals.oxygenSaturation < 92}
-        />
-        <VitalRow
-          label="Pain Level"
-          unit="/10"
-          value={vitals.painLevel}
-          min={0}
-          max={10}
-          onChange={(v) => updateVital('painLevel', v)}
-          danger={vitals.painLevel >= 8}
-        />
+        <Text style={styles.cardTitle}>Vital signs</Text>
+        <VitalRow label="Systolic BP" unit="mmHg" value={vitals.systolicBP} min={60} max={240} onChange={(v) => updateVital('systolicBP', v)} danger={vitals.systolicBP > 180 || vitals.systolicBP < 90} />
+        <VitalRow label="Diastolic BP" unit="mmHg" value={vitals.diastolicBP} min={40} max={140} onChange={(v) => updateVital('diastolicBP', v)} danger={vitals.diastolicBP > 120 || vitals.diastolicBP < 60} />
+        <VitalRow label="Heart Rate" unit="bpm" value={vitals.heartRate} min={30} max={200} onChange={(v) => updateVital('heartRate', v)} danger={vitals.heartRate > 130 || vitals.heartRate < 50} />
+        <VitalRow label="Resp. Rate" unit="/min" value={vitals.respiratoryRate} min={5} max={50} onChange={(v) => updateVital('respiratoryRate', v)} danger={vitals.respiratoryRate > 30 || vitals.respiratoryRate < 10} />
+        <VitalRow label="Temperature" unit="C" value={vitals.temperature} min={34} max={42} step={0.1} onChange={(v) => updateVital('temperature', Math.round(v * 10) / 10)} danger={vitals.temperature > 40 || vitals.temperature < 35} />
+        <VitalRow label="SpO2" unit="%" value={vitals.oxygenSaturation} min={70} max={100} onChange={(v) => updateVital('oxygenSaturation', v)} danger={vitals.oxygenSaturation < 92} />
+        <VitalRow label="Pain Level" unit="/10" value={vitals.painLevel} min={0} max={10} onChange={(v) => updateVital('painLevel', v)} danger={vitals.painLevel >= 8} />
       </View>
 
-      {/* ── Live Score ── */}
       <View style={[styles.scoreCard, { borderColor: pc.text }]}>
         <View style={styles.scoreHeader}>
-          <Text style={styles.scoreTitle}>Triage Score</Text>
+          <Text style={styles.scoreTitle}>Live triage score</Text>
           <View style={[styles.scoreBadge, { backgroundColor: pc.bg }]}>
-            <Text style={[styles.scoreBadgeText, { color: pc.text }]}>
-              {pc.label}
-            </Text>
+            <Text style={[styles.scoreBadgeText, { color: pc.text }]}>{pc.label}</Text>
           </View>
         </View>
         <Text style={[styles.scoreValue, { color: pc.text }]}>{score}</Text>
         <Text style={styles.scoreMax}>/100</Text>
 
-        {/* Override section */}
+        <View style={styles.aiPanel}>
+          <Text style={styles.aiTitle}>AI assist preview</Text>
+          <Text style={styles.aiBody}>
+            Suggested priority: {priorityColors[suggestedPriority].label}. Confidence {aiConfidence}%.
+            Nurse confirmation is required before queue placement.
+          </Text>
+        </View>
+
+        <View style={styles.riskPanel}>
+          <Text style={styles.riskTitle}>Risk flags</Text>
+          {riskFlags.length > 0 ? (
+            <View style={styles.riskWrap}>
+              {riskFlags.map((flag) => (
+                <View key={flag} style={styles.riskChip}>
+                  <Text style={styles.riskChipText}>{flag}</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.riskEmpty}>No immediate red flags from current inputs.</Text>
+          )}
+        </View>
+
         <View style={styles.overrideSection}>
-          <Text style={styles.overrideLabel}>Nurse Override (optional)</Text>
+          <Text style={styles.overrideLabel}>Nurse override</Text>
           <View style={styles.overrideChips}>
             {(['critical', 'high', 'medium', 'low'] as QueuePriority[]).map((p) => {
               const opc = priorityColors[p];
@@ -267,27 +231,17 @@ export function TriageScreen() {
               return (
                 <Pressable
                   key={p}
-                  style={[
-                    styles.overrideChip,
-                    isActive && { backgroundColor: opc.bg, borderColor: opc.text },
-                  ]}
-                  onPress={() =>
-                    setOverridePriority(isActive ? null : p)
-                  }
+                  style={[styles.overrideChip, isActive && { backgroundColor: opc.bg, borderColor: opc.text }]}
+                  onPress={() => setOverridePriority(isActive ? null : p)}
                 >
-                  <Text
-                    style={[
-                      styles.overrideChipText,
-                      isActive && { color: opc.text, fontWeight: '700' },
-                    ]}
-                  >
+                  <Text style={[styles.overrideChipText, isActive && { color: opc.text, fontWeight: '800' }]}>
                     {opc.label}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-          {overridePriority && (
+          {overridePriority ? (
             <TextInput
               style={styles.overrideInput}
               placeholder="Reason for override..."
@@ -295,20 +249,18 @@ export function TriageScreen() {
               value={overrideReason}
               onChangeText={setOverrideReason}
             />
-          )}
+          ) : null}
         </View>
       </View>
 
-      {/* ── Severity Reference ── */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Severity Bands Reference</Text>
+        <Text style={styles.cardTitle}>Severity bands reference</Text>
         {severityBands.map((band) => (
           <View key={band.priority} style={styles.bandRow}>
             <View style={[styles.bandDot, { backgroundColor: band.color }]} />
             <View style={styles.bandInfo}>
               <Text style={styles.bandLabel}>
-                {band.label}{' '}
-                <Text style={styles.bandRange}>({band.scoreRange})</Text>
+                {band.label} <Text style={styles.bandRange}>({band.scoreRange})</Text>
               </Text>
               <Text style={styles.bandDesc}>{band.description}</Text>
             </View>
@@ -316,15 +268,8 @@ export function TriageScreen() {
         ))}
       </View>
 
-      {/* ── Submit ── */}
-      <Pressable
-        style={({ pressed }) => [
-          styles.submitBtn,
-          pressed && styles.submitBtnPressed,
-        ]}
-        onPress={handleSubmit}
-      >
-        <Text style={styles.submitBtnText}>Complete Triage & Add to Queue</Text>
+      <Pressable style={({ pressed }) => [styles.submitBtn, pressed && styles.submitBtnPressed]} onPress={handleSubmit}>
+        <Text style={styles.submitBtnText}>Complete triage and add to queue</Text>
       </Pressable>
 
       <View style={{ height: spacing['5xl'] }} />
@@ -355,14 +300,9 @@ function VitalRow({
     <View style={styles.vitalRow}>
       <View style={styles.vitalLabelRow}>
         <Text style={styles.vitalLabel}>{label}</Text>
-        <Text
-          style={[
-            styles.vitalValue,
-            danger && styles.vitalValueDanger,
-          ]}
-        >
+        <Text style={[styles.vitalValue, danger && styles.vitalValueDanger]}>
           {step < 1 ? value.toFixed(1) : value} {unit}
-          {danger ? ' ⚠️' : ''}
+          {danger ? ' ALERT' : ''}
         </Text>
       </View>
       <Slider
@@ -380,6 +320,17 @@ function VitalRow({
   );
 }
 
+function getRiskFlags(vitals: VitalSigns, categories: Set<SymptomCategory>) {
+  const flags: string[] = [];
+  if (categories.has('chest_pain') || categories.has('cardiac')) flags.push('Cardiac risk');
+  if (categories.has('breathing') || vitals.oxygenSaturation < 92) flags.push('Airway/breathing risk');
+  if (categories.has('neurological')) flags.push('Neurological symptoms');
+  if (vitals.systolicBP > 180 || vitals.systolicBP < 90) flags.push('Blood pressure outlier');
+  if (vitals.heartRate > 130 || vitals.heartRate < 50) flags.push('Heart rate outlier');
+  if (vitals.painLevel >= 8) flags.push('Severe pain');
+  return flags;
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -388,15 +339,50 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.xl,
   },
+  eyebrow: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
   title: {
     ...typography.displayLarge,
     color: colors.textPrimary,
+    marginTop: spacing.xs,
   },
   subtitle: {
     ...typography.bodyMedium,
     color: colors.textSecondary,
     marginTop: spacing.xs,
-    marginBottom: spacing['2xl'],
+    marginBottom: spacing.lg,
+  },
+  flowCard: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    ...elevation.sm,
+  },
+  flowStep: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  flowIndex: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.primaryLight,
+    color: colors.primary,
+    textAlign: 'center',
+    lineHeight: 24,
+    fontWeight: '800',
+  },
+  flowLabel: {
+    ...typography.tiny,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+    textAlign: 'center',
   },
   card: {
     backgroundColor: colors.surface,
@@ -414,6 +400,17 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textSecondary,
     marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+  },
+  input: {
+    height: layout.input.height,
+    borderRadius: layout.input.borderRadius,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundSecondary,
+    paddingHorizontal: layout.input.paddingHorizontal,
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
     marginBottom: spacing.md,
   },
   textArea: {
@@ -446,9 +443,14 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
   },
-  catIcon: {
-    fontSize: 14,
+  catCode: {
+    ...typography.tiny,
+    color: colors.textTertiary,
     marginRight: spacing.xs,
+    fontWeight: '800',
+  },
+  catCodeSelected: {
+    color: colors.primary,
   },
   catLabel: {
     ...typography.caption,
@@ -456,9 +458,8 @@ const styles = StyleSheet.create({
   },
   catLabelSelected: {
     color: colors.primary,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-  // Vitals
   vitalRow: {
     marginBottom: spacing.lg,
   },
@@ -483,7 +484,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 32,
   },
-  // Score Card
   scoreCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   },
   scoreBadgeText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   scoreValue: {
     ...typography.metricLarge,
@@ -520,7 +520,54 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     marginTop: -spacing.xs,
   },
-  // Override
+  aiPanel: {
+    width: '100%',
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radii.lg,
+    backgroundColor: colors.aiBg,
+  },
+  aiTitle: {
+    ...typography.headingSmall,
+    color: colors.ai,
+  },
+  aiBody: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  riskPanel: {
+    width: '100%',
+    marginTop: spacing.lg,
+  },
+  riskTitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    fontWeight: '800',
+  },
+  riskWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  riskChip: {
+    backgroundColor: colors.dangerBg,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  riskChipText: {
+    ...typography.caption,
+    color: colors.danger,
+    fontWeight: '800',
+  },
+  riskEmpty: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
   overrideSection: {
     width: '100%',
     marginTop: spacing.xl,
@@ -533,7 +580,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.md,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    fontWeight: '800',
   },
   overrideChips: {
     flexDirection: 'row',
@@ -562,7 +609,6 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textPrimary,
   },
-  // Severity Bands
   bandRow: {
     flexDirection: 'row',
     marginBottom: spacing.md,
@@ -581,7 +627,7 @@ const styles = StyleSheet.create({
   bandLabel: {
     ...typography.bodyMedium,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   bandRange: {
     ...typography.bodySmall,
@@ -593,7 +639,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
-  // Submit
   submitBtn: {
     ...layout.buttonLarge,
     backgroundColor: colors.primary,
