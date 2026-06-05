@@ -200,6 +200,32 @@ export interface ResourceSnapshot {
   emergencyOccupancy: number;
 }
 
+// ─── Hospital Finder / Community Reports ─────────────────────────
+export type HospitalLoadStatus = 'low' | 'moderate' | 'high';
+
+export interface Hospital {
+  id: string;
+  name: string;
+  address: string;
+  distanceKm: number;
+  occupancyPct: number;
+  availableBeds: number;
+  averageWaitMinutes: number;
+  userRating: number;
+  reviewCount: number;
+  status: HospitalLoadStatus;
+}
+
+export interface HospitalReview {
+  id: string;
+  hospitalId: string;
+  reporterName: string;
+  reportedOccupancy: number;
+  rating: number;
+  comments: string;
+  createdAt: string;
+}
+
 // ─── Analytics / Dashboard ──────────────────────────────────────
 
 export interface DashboardMetrics {

@@ -5,6 +5,8 @@ import {
   Doctor,
   Equipment,
   HourlyLoad,
+  Hospital,
+  HospitalReview,
   Patient,
   QueueTicket,
   ResourceSnapshot,
@@ -268,6 +270,66 @@ export const mockResourceSnapshot: ResourceSnapshot = {
   icuOccupancy: 75,
   emergencyOccupancy: 25,
 };
+
+export const mockHospitals: Hospital[] = [
+  {
+    id: 'H-001',
+    name: 'City General Hospital',
+    address: 'MG Road, Central District',
+    distanceKm: 1.6,
+    occupancyPct: 72,
+    availableBeds: 24,
+    averageWaitMinutes: 18,
+    userRating: 4.5,
+    reviewCount: 82,
+    status: 'moderate',
+  },
+  {
+    id: 'H-002',
+    name: 'Metro Care Medical Center',
+    address: 'Sector 12, Near Metro Station',
+    distanceKm: 3.4,
+    occupancyPct: 88,
+    availableBeds: 9,
+    averageWaitMinutes: 35,
+    userRating: 4.1,
+    reviewCount: 54,
+    status: 'high',
+  },
+  {
+    id: 'H-003',
+    name: 'Eastside Emergency Clinic',
+    address: 'Riverside Avenue',
+    distanceKm: 5.0,
+    occupancyPct: 45,
+    availableBeds: 38,
+    averageWaitMinutes: 12,
+    userRating: 4.8,
+    reviewCount: 41,
+    status: 'low',
+  },
+];
+
+export const mockHospitalReviews: HospitalReview[] = [
+  {
+    id: 'R-001',
+    hospitalId: 'H-001',
+    reporterName: 'Sakshi',
+    reportedOccupancy: 70,
+    rating: 5,
+    comments: 'Quick admission and friendly staff. Emergency room felt organized.',
+    createdAt: '2026-06-04T09:44:00Z',
+  },
+  {
+    id: 'R-002',
+    hospitalId: 'H-002',
+    reporterName: 'Manish',
+    reportedOccupancy: 90,
+    rating: 4,
+    comments: 'Long wait, but the doctors were very attentive once called.',
+    createdAt: '2026-06-04T10:10:00Z',
+  },
+];
 
 // ─── Dashboard Metrics ──────────────────────────────────────────
 

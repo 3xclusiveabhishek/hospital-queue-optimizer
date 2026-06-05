@@ -1,11 +1,20 @@
-import React, { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { colors, typography, spacing, radii, elevation } from '../theme';
 import { AnimatedCounter } from '../components/AnimatedCounter';
 import { QueueTicketCard } from '../components/QueueTicketCard';
 import { useAuthStore } from '../store/authStore';
 import { useQueueStore } from '../store/queueStore';
 import { useResourceStore } from '../store/resourceStore';
+import { useHospitalStore } from '../store/hospitalStore';
 import { mockMetrics } from '../data/mock';
 
 export function OverviewScreen() {
@@ -13,11 +22,33 @@ export function OverviewScreen() {
   const logout = useAuthStore((s) => s.logout);
   const { filteredTickets, loadQueue } = useQueueStore();
   const { snapshot, loadResources } = useResourceStore();
+  const { hospitals, reports, loadHospitals, submitHospitalReport } = useHospitalStore();
+
+  const [selectedHospitalId, setSelectedHospitalId] = useState('');
+  const [occupancyOption, setOccupancyOption] = useState<'low' | 'moderate' | 'high'>('moderate');
+  const [waitTimeOption, setWaitTimeOption] = useState<'short' | 'medium' | 'long'>('medium');
+  const [reportMessage, setReportMessage] = useState('');
+  const [reportRating, setReportRating] = useState(4);
 
   useEffect(() => {
     loadQueue();
     loadResources();
+    loadHospitals();
   }, []);
+
+  useEffect(() => {
+    if (!selectedHospitalId && hospitals.length > 0) {
+      setSelectedHospitalId(hospitals[0].id);
+    }
+  }, [hospitals, selectedHospitalId]);
+
+  const nearestHospitals = hospitals
+    .slice()
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 3);
+
+  const recentReports = reports.slice(0, 3);
+  const selectedHospital = hospitals.find((hospital) => hospital.id === selectedHospitalId);
 
   const criticalTickets = filteredTickets.filter((t) => t.priority === 'critical');
   const greeting = getGreeting();
@@ -109,6 +140,201 @@ export function OverviewScreen() {
           color={colors.warning}
         />
       </View>
+
+      <Text style={styles.sectionTitle}>Nearest Hospitals</Text>
+      <View style={styles.hospitalGrid}>
+        {nearestHospitals.map((hospital) => (
+          <View key={hospital.id} style={styles.hospitalCard}>
+            <View style={styles.hospitalHeader}>
+              <Text style={styles.hospitalName}>{hospital.name}</Text>
+              <Text style={styles.hospitalDistance}>{hospital.distanceKm.toFixed(1)} km</Text>
+            </View>
+            <Text style={styles.hospitalAddress}>{hospital.address}</Text>
+            <View style={styles.hospitalMetaRow}>
+              <Text style={styles.hospitalMetaText}>Occupancy {hospital.occupancyPct}%</Text>
+              <Text style={styles.hospitalMetaText}>{hospital.averageWaitMinutes} min</Text>
+            </View>
+            <View style={styles.hospitalMetaRow}>
+              <Text style={styles.hospitalRating}>⭐ {hospital.userRating.toFixed(1)}</Text>
+              <Text style={styles.hospitalStatus}> {hospital.status === 'high' ? 'High load' : hospital.status === 'moderate' ? 'Moderate load' : 'Low load'}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Live Hospital Report</Text>
+        <Text style={styles.cardSubtitle}>
+          Share a live occupancy update or review for the nearest hospital.
+        </Text>
+
+        <View style={styles.hospitalSelectRow}>
+          {hospitals.map((hospital) => (
+            <Pressable
+              key={hospital.id}
+              style={[
+                styles.hospitalSelectItem,
+                selectedHospitalId === hospital.id && styles.hospitalSelectItemActive,
+              ]}
+              onPress={() => setSelectedHospitalId(hospital.id)}
+            >
+              <Text
+                style={[
+                  styles.hospitalSelectLabel,
+                  selectedHospitalId === hospital.id && styles.hospitalSelectLabelActive,
+                ]}
+              >
+                {hospital.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.inputLabel}>Current load</Text>
+          <View style={styles.optionRow}>
+            {[
+              { label: 'Low', value: 'low' as const },
+              { label: 'Moderate', value: 'moderate' as const },
+              { label: 'High', value: 'high' as const },
+            ].map((option) => (
+              <Pressable
+                key={option.value}
+                style={[
+                  styles.optionButton,
+                  occupancyOption === option.value && styles.optionButtonActive,
+                ]}
+                onPress={() => setOccupancyOption(option.value)}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    occupancyOption === option.value && styles.optionTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.inputLabel}>Wait time</Text>
+          <View style={styles.optionRow}>
+            {[
+              { label: 'Fast', value: 'short' as const },
+              { label: 'Moderate', value: 'medium' as const },
+              { label: 'Long', value: 'long' as const },
+            ].map((option) => (
+              <Pressable
+                key={option.value}
+                style={[
+                  styles.optionButton,
+                  waitTimeOption === option.value && styles.optionButtonActive,
+                ]}
+                onPress={() => setWaitTimeOption(option.value)}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    waitTimeOption === option.value && styles.optionTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.inputLabel}>How was it?</Text>
+          <TextInput
+            style={[styles.inputField, styles.textArea]}
+            placeholder="Optional feedback for other patients"
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            numberOfLines={3}
+            value={reportMessage}
+            onChangeText={setReportMessage}
+          />
+        </View>
+
+        <View style={styles.ratingRow}>
+          <Text style={styles.inputLabel}>Stars</Text>
+          <View style={styles.ratingControls}>
+            {[1, 2, 3, 4, 5].map((rating) => (
+              <Pressable
+                key={rating}
+                style={[
+                  styles.ratingButton,
+                  reportRating === rating && styles.ratingButtonActive,
+                ]}
+                onPress={() => setReportRating(rating)}
+              >
+                <Text
+                  style={[
+                    styles.ratingButtonText,
+                    reportRating === rating && styles.ratingButtonTextActive,
+                  ]}
+                >
+                  {rating}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <Pressable
+          style={styles.submitButton}
+          onPress={() => {
+            if (!selectedHospital) {
+              Alert.alert('Select hospital', 'Please pick the hospital you are reporting for.');
+              return;
+            }
+
+            const occupancy =
+              occupancyOption === 'low' ? 45 : occupancyOption === 'moderate' ? 72 : 92;
+
+            submitHospitalReport({
+              hospitalId: selectedHospital.id,
+              reporterName: user?.name ?? 'Anonymous',
+              reportedOccupancy: occupancy,
+              rating: reportRating,
+              comments: reportMessage.trim() || `${occupancyOption} load, ${waitTimeOption} wait`,
+            });
+            setReportMessage('');
+            setReportRating(4);
+            setOccupancyOption('moderate');
+            setWaitTimeOption('medium');
+            Alert.alert('Report submitted', 'Thanks for sharing a quick update.');
+          }}
+        >
+          <Text style={styles.submitButtonText}>Submit Report</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.sectionTitle}>Recent Community Reports</Text>
+      {recentReports.length > 0 ? (
+        recentReports.map((report) => {
+          const hospital = hospitals.find((h) => h.id === report.hospitalId);
+          return (
+            <View key={report.id} style={styles.reportCard}>
+              <View style={styles.reportHeader}>
+                <Text style={styles.reportHospital}>{hospital?.name ?? 'Hospital'}</Text>
+                <Text style={styles.reportTime}>{new Date(report.createdAt).toLocaleTimeString()}</Text>
+              </View>
+              <Text style={styles.reportMeta}>
+                {report.reporterName} · {report.rating}⭐ · {report.reportedOccupancy}% occupancy
+              </Text>
+              <Text style={styles.reportText}>{report.comments}</Text>
+            </View>
+          );
+        })
+      ) : (
+        <Text style={styles.noReports}>No reports submitted yet.</Text>
+      )}
 
       {/* ── Critical Cases Alert ── */}
       {criticalTickets.length > 0 && (
@@ -283,6 +509,227 @@ const styles = StyleSheet.create({
   resourceRow: {
     flexDirection: 'row',
     gap: spacing.md,
+  },
+  hospitalGrid: {
+    flexDirection: 'column',
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  hospitalCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    ...elevation.sm,
+  },
+  hospitalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  hospitalName: {
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  hospitalDistance: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  hospitalAddress: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  hospitalMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  hospitalMetaText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  hospitalRating: {
+    ...typography.caption,
+    color: colors.success,
+    fontWeight: '700',
+  },
+  hospitalStatus: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    marginBottom: spacing.lg,
+    ...elevation.sm,
+  },
+  cardTitle: {
+    ...typography.headingMedium,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  cardSubtitle: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+  },
+  hospitalSelectRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  hospitalSelectItem: {
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.background,
+  },
+  hospitalSelectItemActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  hospitalSelectLabel: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  hospitalSelectLabelActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  formGroup: {
+    marginBottom: spacing.md,
+  },
+  inputLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
+  inputField: {
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    color: colors.textPrimary,
+    ...typography.bodyMedium,
+  },
+  textArea: {
+    minHeight: 90,
+    textAlignVertical: 'top',
+  },
+  ratingRow: {
+    marginBottom: spacing.lg,
+  },
+  ratingControls: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+    marginTop: spacing.xs,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  optionButton: {
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  optionButtonActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+  },
+  optionText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  optionTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  ratingButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  ratingButtonActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  ratingButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
+  },
+  ratingButtonTextActive: {
+    color: colors.textOnPrimary,
+    fontWeight: '700',
+  },
+  submitButton: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  submitButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    fontWeight: '700',
+  },
+  reportCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...elevation.sm,
+  },
+  reportHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  reportHospital: {
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  reportTime: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  reportMeta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  reportText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  noReports: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
   },
   resourceCard: {
     flex: 1,
