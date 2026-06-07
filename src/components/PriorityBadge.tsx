@@ -35,18 +35,26 @@ const styles = StyleSheet.create({
   badge: {
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     alignSelf: 'flex-start',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
   },
   badgeSmall: {
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 4,
   },
   text: {
     ...typography.caption,
     fontWeight: '700',
+    fontSize: 13,
+    letterSpacing: 0.4,
   },
   textSmall: {
-    fontSize: 10,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
 });

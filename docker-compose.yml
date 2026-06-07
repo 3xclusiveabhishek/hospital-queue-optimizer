@@ -1,0 +1,11 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:///./data/hqos.db
+      JWT_SECRET: docker-dev-secret
+      SEED_ON_STARTUP: "true"
+    volumes:
+      - ./backend/data:/app/data

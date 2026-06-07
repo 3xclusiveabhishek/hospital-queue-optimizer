@@ -13,6 +13,11 @@ import { colors, typography, spacing, radii, elevation, layout, priorityColors }
 import { computeTriageScore, scoreToPriority, severityBands } from '../utils/triageEngine';
 import { QueuePriority, SymptomCategory, VitalSigns } from '../types/domain';
 import { useQueueStore } from '../store/queueStore';
+import { useAuthStore } from '../store/authStore';
+import { submitTriage } from '../services/api';
+import { USE_LIVE_API } from '../config';
+import { ScreenHero } from '../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const symptomCategories: { key: SymptomCategory; label: string; code: string }[] = [
   { key: 'chest_pain', label: 'Chest Pain', code: 'CP' },
@@ -41,6 +46,7 @@ const defaultVitals: VitalSigns = {
 };
 
 export function TriageScreen() {
+  const insets = useSafeAreaInsets();
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [patientName, setPatientName] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<Set<SymptomCategory>>(new Set());
@@ -49,7 +55,10 @@ export function TriageScreen() {
   const [overrideReason, setOverrideReason] = useState('');
 
   const addTicket = useQueueStore((s) => s.addTicket);
+  const refreshQueue = useQueueStore((s) => s.refresh);
   const tickets = useQueueStore((s) => s.tickets);
+  const nurse = useAuthStore((s) => s.user);
+  const apiAvailable = useAuthStore((s) => s.apiAvailable);
 
   const symptomEntries = Array.from(selectedCategories).map((cat) => ({
     category: cat,
@@ -79,7 +88,7 @@ export function TriageScreen() {
     setVitals((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!chiefComplaint.trim()) {
       Alert.alert('Required', 'Please enter the chief complaint.');
       return;
@@ -93,27 +102,58 @@ export function TriageScreen() {
       return;
     }
 
-    const newTicket = {
-      id: `Q-${2000 + tickets.length}`,
-      patientId: `P-NEW-${Date.now()}`,
-      patientName: patientName.trim() || 'New Patient',
-      tokenNumber: 52 + tickets.length,
-      priority: finalPriority,
-      status: 'triaged' as const,
-      symptoms: chiefComplaint,
-      estimatedWaitMinutes: finalPriority === 'critical' ? 0 : finalPriority === 'high' ? 10 : finalPriority === 'medium' ? 25 : 45,
-      queuePosition: tickets.length + 1,
-      triageScore: score,
-      checkedInAt: new Date().toISOString(),
-      triagedAt: new Date().toISOString(),
-    };
+    const displayName = patientName.trim() || 'New Patient';
 
-    addTicket(newTicket);
-    Alert.alert(
-      'Triage complete',
-      `Priority: ${pc.label}\nScore: ${score}/100\nToken: #${newTicket.tokenNumber}`,
-      [{ text: 'OK' }]
-    );
+    try {
+      if (USE_LIVE_API && apiAvailable && nurse) {
+        await submitTriage({
+          symptoms: symptomEntries,
+          vitalSigns: vitals,
+          chiefComplaint,
+          computedScore: score,
+          suggestedPriority,
+          finalPriority,
+          nurseOverride: !!overridePriority,
+          nurseOverrideReason: overrideReason.trim() || undefined,
+          nurseId: nurse.id,
+          assessedAt: new Date().toISOString(),
+          aiSuggestion: `Score ${score}/100 — ${pc.label}`,
+          aiConfidence: aiConfidence / 100,
+          patientName: displayName,
+        });
+        await refreshQueue();
+        Alert.alert(
+          'Triage complete',
+          `Priority: ${pc.label}\nScore: ${score}/100\nSaved to server.`,
+          [{ text: 'OK' }]
+        );
+      } else {
+        const newTicket = {
+          id: `Q-${2000 + tickets.length}`,
+          patientId: `P-NEW-${Date.now()}`,
+          patientName: displayName,
+          tokenNumber: 52 + tickets.length,
+          priority: finalPriority,
+          status: 'triaged' as const,
+          symptoms: chiefComplaint,
+          estimatedWaitMinutes:
+            finalPriority === 'critical' ? 0 : finalPriority === 'high' ? 10 : finalPriority === 'medium' ? 25 : 45,
+          queuePosition: tickets.length + 1,
+          triageScore: score,
+          checkedInAt: new Date().toISOString(),
+          triagedAt: new Date().toISOString(),
+        };
+        addTicket(newTicket);
+        Alert.alert(
+          'Triage complete',
+          `Priority: ${pc.label}\nScore: ${score}/100\nToken: #${newTicket.tokenNumber}`,
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (err) {
+      Alert.alert('Triage failed', err instanceof Error ? err.message : 'Could not save triage');
+      return;
+    }
 
     setPatientName('');
     setChiefComplaint('');
@@ -124,10 +164,16 @@ export function TriageScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.eyebrow}>AI assisted, nurse verified</Text>
-      <Text style={styles.title}>Triage Assessment</Text>
-      <Text style={styles.subtitle}>Capture symptoms, vitals, score reasoning, and override documentation.</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <ScreenHero
+        eyebrow="Nurse verified"
+        title="Triage"
+        subtitle="Capture symptoms, vitals, clinical scoring, and override documentation."
+      />
 
       <View style={styles.flowCard}>
         {['Intake', 'Vitals', 'Rules', 'Review', 'Queue'].map((step, index) => (

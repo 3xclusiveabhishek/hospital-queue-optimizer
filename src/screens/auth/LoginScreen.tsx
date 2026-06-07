@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,15 +10,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, typography, spacing, radii, elevation, layout } from '../../theme';
+import { colors, typography, spacing, radii, layout } from '../../theme';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types/domain';
+import { AppButton } from '../../components/ui';
 
-const demoRoles: { role: UserRole; code: string; name: string; desc: string; color: string }[] = [
-  { role: 'doctor', code: 'DR', name: 'Doctor', desc: 'Assigned patients and care flow', color: colors.warning },
-  { role: 'nurse', code: 'NR', name: 'Nurse', desc: 'Triage and priority scoring', color: colors.success },
-  { role: 'patient', code: 'PT', name: 'Patient', desc: 'Queue position and hospital finder', color: colors.primary },
-  { role: 'admin', code: 'AD', name: 'Admin', desc: 'Analytics, resources, and audit', color: colors.ai },
+const demoRoles: { role: UserRole; name: string; desc: string }[] = [
+  { role: 'admin', name: 'Administrator', desc: 'Operations, analytics, and audit' },
+  { role: 'nurse', name: 'Nurse', desc: 'Triage intake and priority scoring' },
+  { role: 'doctor', name: 'Doctor', desc: 'Patient assignments and treatment' },
+  { role: 'patient', name: 'Patient', desc: 'Queue status and hospital finder' },
 ];
 
 export function LoginScreen({ navigation }: any) {
@@ -25,84 +27,116 @@ export function LoginScreen({ navigation }: any) {
   const [password, setPassword] = useState('');
   const [isFocusedEmail, setIsFocusedEmail] = useState(false);
   const [isFocusedPassword, setIsFocusedPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const demoLogin = useAuthStore((s) => s.demoLogin);
+  const loginWithCredentials = useAuthStore((s) => s.loginWithCredentials);
+  const apiAvailable = useAuthStore((s) => s.apiAvailable);
 
-  const handleLogin = () => {
-    navigation.navigate('RoleSelect');
+  const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('Required', 'Enter email and password, or choose a demo role below.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await loginWithCredentials(email.trim(), password);
+    } catch (err) {
+      Alert.alert('Sign in failed', err instanceof Error ? err.message : 'Could not sign in');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.headerBlock}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>H+</Text>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.hero}>
+          <Text style={styles.brandMark}>+</Text>
+          <Text style={styles.heroTitle}>Hospital Smart{'\n'}Queue.</Text>
+          <Text style={styles.heroSubtitle}>
+            Intelligent triage and resource optimization for modern emergency care.
+          </Text>
+          <View style={styles.statusPill}>
+            <View style={[styles.statusDot, { backgroundColor: apiAvailable ? colors.success : colors.warning }]} />
+            <Text style={styles.statusText}>
+              {apiAvailable ? 'Connected to live system' : 'Offline demo mode'}
+            </Text>
           </View>
-          <Text style={styles.appName}>Hospital Smart Queue</Text>
-          <Text style={styles.tagline}>AI assisted triage and resource optimization</Text>
         </View>
 
-        <View style={styles.formCard}>
-          <Text style={styles.formTitle}>Sign In</Text>
-          <Text style={styles.formSubtitle}>Access the hospital queue dashboard.</Text>
+        <View style={styles.formSection}>
+          <Text style={styles.sectionLabel}>Sign in</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={[styles.input, isFocusedEmail && styles.inputFocused]}
-              placeholder="you@hospital.com"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setIsFocusedEmail(true)}
-              onBlur={() => setIsFocusedEmail(false)}
-            />
-          </View>
+          <TextInput
+            style={[styles.input, isFocusedEmail && styles.inputFocused]}
+            placeholder="Email"
+            placeholderTextColor={colors.textTertiary}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+            onFocus={() => setIsFocusedEmail(true)}
+            onBlur={() => setIsFocusedEmail(false)}
+          />
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={[styles.input, isFocusedPassword && styles.inputFocused]}
-              placeholder="Enter your password"
-              placeholderTextColor={colors.textTertiary}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-              onFocus={() => setIsFocusedPassword(true)}
-              onBlur={() => setIsFocusedPassword(false)}
-            />
-          </View>
+          <TextInput
+            style={[styles.input, isFocusedPassword && styles.inputFocused]}
+            placeholder="Password"
+            placeholderTextColor={colors.textTertiary}
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            onFocus={() => setIsFocusedPassword(true)}
+            onBlur={() => setIsFocusedPassword(false)}
+          />
 
-          <Pressable style={({ pressed }) => [styles.loginButton, pressed && styles.loginButtonPressed]} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Choose role</Text>
+          <AppButton
+            label="Continue"
+            onPress={handleLogin}
+            loading={isSubmitting}
+            style={styles.primaryBtn}
+          />
+
+          <Pressable style={styles.registerLink} onPress={() => navigation.navigate('Register')}>
+            <Text style={styles.registerLinkText}>Create patient account</Text>
           </Pressable>
-
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>quick demo</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          {demoRoles.map((item) => (
-            <Pressable
-              key={item.role}
-              style={({ pressed }) => [styles.roleButton, { borderColor: item.color }, pressed && styles.roleButtonPressed]}
-              onPress={() => demoLogin(item.role)}
-            >
-              <View style={[styles.roleCode, { backgroundColor: item.color + '18' }]}>
-                <Text style={[styles.roleCodeText, { color: item.color }]}>{item.code}</Text>
-              </View>
-              <View style={styles.roleInfo}>
-                <Text style={styles.roleName}>{item.name}</Text>
-                <Text style={styles.roleDesc}>{item.desc}</Text>
-              </View>
-            </Pressable>
-          ))}
         </View>
 
-        <Text style={styles.footer}>Hospital Smart Queue System v0.1.0</Text>
+        <View style={styles.demoSection}>
+          <Text style={styles.sectionLabel}>Explore the demo</Text>
+          <Text style={styles.demoHint}>
+            Tap a role to experience the full workflow instantly.
+          </Text>
+
+          <View style={styles.roleList}>
+            {demoRoles.map((item, index) => (
+              <Pressable
+                key={item.role}
+                style={({ pressed }) => [
+                  styles.roleRow,
+                  index < demoRoles.length - 1 && styles.roleRowBorder,
+                  pressed && styles.roleRowPressed,
+                ]}
+                onPress={() => demoLogin(item.role)}
+              >
+                <View style={styles.roleText}>
+                  <Text style={styles.roleName}>{item.name}</Text>
+                  <Text style={styles.roleDesc}>{item.desc}</Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <Text style={styles.footer}>Hospital Smart Queue · v1.0</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -115,134 +149,114 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    padding: spacing.xl,
-    paddingTop: spacing['5xl'],
+    paddingHorizontal: spacing['2xl'],
+    paddingTop: spacing['6xl'],
+    paddingBottom: spacing['5xl'],
+    maxWidth: 480,
+    alignSelf: 'center',
+    width: '100%',
   },
-  headerBlock: {
-    alignItems: 'center',
-    marginBottom: spacing['3xl'],
+  hero: {
+    marginBottom: spacing['4xl'],
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  brandMark: {
+    fontSize: 28,
+    fontWeight: '300',
+    color: colors.primary,
     marginBottom: spacing.lg,
-    ...elevation.lg,
   },
-  logoText: {
-    ...typography.displayMedium,
-    color: colors.textOnPrimary,
-  },
-  appName: {
-    ...typography.displayLarge,
+  heroTitle: {
+    ...typography.hero,
     color: colors.textPrimary,
-    textAlign: 'center',
   },
-  tagline: {
-    ...typography.bodyMedium,
+  heroSubtitle: {
+    ...typography.bodyLarge,
     color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.xs,
+    marginTop: spacing.lg,
+    lineHeight: 26,
   },
-  formCard: {
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.full,
     backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing['2xl'],
-    ...elevation.md,
   },
-  formTitle: {
-    ...typography.headingLarge,
-    color: colors.textPrimary,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: spacing.sm,
   },
-  formSubtitle: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    marginBottom: spacing['2xl'],
-  },
-  inputGroup: {
-    marginBottom: spacing.lg,
-  },
-  label: {
+  statusText: {
     ...typography.caption,
     color: colors.textSecondary,
-    marginBottom: spacing.xs,
-    textTransform: 'uppercase',
-    fontWeight: '800',
+    fontWeight: '500',
+  },
+  formSection: {
+    marginBottom: spacing['3xl'],
+  },
+  sectionLabel: {
+    ...typography.eyebrow,
+    color: colors.textTertiary,
+    marginBottom: spacing.lg,
   },
   input: {
-    height: layout.input.height,
-    borderRadius: layout.input.borderRadius,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    paddingHorizontal: layout.input.paddingHorizontal,
-    backgroundColor: colors.backgroundSecondary,
+    ...layout.input,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     ...typography.bodyLarge,
     color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   inputFocused: {
     borderColor: colors.primary,
-    backgroundColor: colors.surface,
   },
-  loginButton: {
-    ...layout.buttonLarge,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  primaryBtn: {
     marginTop: spacing.sm,
   },
-  loginButtonPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
-  },
-  loginButtonText: {
-    ...typography.buttonLarge,
-    color: colors.textOnPrimary,
-  },
-  divider: {
-    flexDirection: 'row',
+  registerLink: {
     alignItems: 'center',
-    marginVertical: spacing['2xl'],
+    marginTop: spacing.lg,
+    paddingVertical: spacing.sm,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
+  registerLinkText: {
+    ...typography.bodyMedium,
+    color: colors.primary,
+    fontWeight: '500',
   },
-  dividerText: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    marginHorizontal: spacing.md,
+  demoSection: {
+    marginBottom: spacing['2xl'],
   },
-  roleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+  demoHint: {
+    ...typography.bodyMedium,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+    marginTop: -spacing.sm,
+  },
+  roleList: {
     backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
   },
-  roleButtonPressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.98 }],
-  },
-  roleCode: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginRight: spacing.md,
+  roleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xl,
   },
-  roleCodeText: {
-    ...typography.headingSmall,
-    fontWeight: '800',
+  roleRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderLight,
   },
-  roleInfo: {
+  roleRowPressed: {
+    backgroundColor: colors.background,
+  },
+  roleText: {
     flex: 1,
   },
   roleName: {
@@ -254,11 +268,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
+  chevron: {
+    fontSize: 22,
+    color: colors.textTertiary,
+    fontWeight: '300',
+    marginLeft: spacing.md,
+  },
   footer: {
-    ...typography.tiny,
+    ...typography.caption,
     color: colors.textTertiary,
     textAlign: 'center',
-    marginTop: spacing['2xl'],
-    marginBottom: spacing.lg,
   },
 });

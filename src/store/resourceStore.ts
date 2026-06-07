@@ -6,6 +6,16 @@ import {
   mockEquipment,
   mockResourceSnapshot,
 } from '../data/mock';
+import { USE_LIVE_API } from '../config';
+import {
+  assignBed as apiAssignBed,
+  assignDoctor as apiAssignDoctor,
+  fetchBeds,
+  fetchDoctors,
+  fetchEquipment,
+  fetchResources,
+} from '../services/api';
+import { useAuthStore } from './authStore';
 
 interface ResourceStore {
   doctors: Doctor[];
@@ -13,32 +23,16 @@ interface ResourceStore {
   equipment: Equipment[];
   snapshot: ResourceSnapshot;
   isLoading: boolean;
+  useMock: boolean;
 
-  /** Load all resources from mock/API */
-  loadResources: () => void;
-
-  /** Update a doctor's status */
+  loadResources: () => Promise<void>;
   updateDoctor: (doctorId: string, updates: Partial<Doctor>) => void;
-
-  /** Update a bed's status */
   updateBed: (bedId: string, updates: Partial<Bed>) => void;
-
-  /** Update equipment status */
   updateEquipment: (equipmentId: string, updates: Partial<Equipment>) => void;
-
-  /** Assign doctor to a patient ticket */
-  assignDoctor: (doctorId: string, patientId: string) => void;
-
-  /** Release doctor from assignment */
+  assignDoctor: (doctorId: string, ticketId: string) => Promise<void>;
   releaseDoctor: (doctorId: string) => void;
-
-  /** Assign bed to a patient */
-  assignBed: (bedId: string, patientId: string) => void;
-
-  /** Release a bed */
+  assignBed: (bedId: string, ticketId: string) => Promise<void>;
   releaseBed: (bedId: string) => void;
-
-  /** Recompute snapshot counts */
   refreshSnapshot: () => void;
 }
 
@@ -48,13 +42,32 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
   equipment: [],
   snapshot: mockResourceSnapshot,
   isLoading: false,
+  useMock: true,
 
-  loadResources: () => {
+  loadResources: async () => {
+    set({ isLoading: true });
+    const apiOk = USE_LIVE_API && useAuthStore.getState().apiAvailable;
+    if (apiOk) {
+      try {
+        const [doctors, beds, equipment, snapshot] = await Promise.all([
+          fetchDoctors(),
+          fetchBeds(),
+          fetchEquipment(),
+          fetchResources(),
+        ]);
+        set({ doctors, beds, equipment, snapshot, useMock: false, isLoading: false });
+        return;
+      } catch {
+        // fall back
+      }
+    }
     set({
       doctors: mockDoctors,
       beds: mockBeds,
       equipment: mockEquipment,
       snapshot: mockResourceSnapshot,
+      useMock: true,
+      isLoading: false,
     });
   },
 
@@ -83,11 +96,22 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
     get().refreshSnapshot();
   },
 
-  assignDoctor: (doctorId, patientId) => {
+  assignDoctor: async (doctorId, ticketId) => {
+    const state = get();
+    if (!state.useMock && USE_LIVE_API) {
+      await apiAssignDoctor(ticketId, doctorId);
+      await state.loadResources();
+      return;
+    }
     set((s) => ({
       doctors: s.doctors.map((d) =>
         d.id === doctorId
-          ? { ...d, status: 'occupied' as const, currentPatientId: patientId, activeTickets: d.activeTickets + 1 }
+          ? {
+              ...d,
+              status: 'occupied' as const,
+              currentPatientId: ticketId,
+              activeTickets: d.activeTickets + 1,
+            }
           : d
       ),
     }));
@@ -98,18 +122,29 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
     set((s) => ({
       doctors: s.doctors.map((d) =>
         d.id === doctorId
-          ? { ...d, status: 'available' as const, currentPatientId: undefined, activeTickets: Math.max(0, d.activeTickets - 1) }
+          ? {
+              ...d,
+              status: 'available' as const,
+              currentPatientId: undefined,
+              activeTickets: Math.max(0, d.activeTickets - 1),
+            }
           : d
       ),
     }));
     get().refreshSnapshot();
   },
 
-  assignBed: (bedId, patientId) => {
+  assignBed: async (bedId, ticketId) => {
+    const state = get();
+    if (!state.useMock && USE_LIVE_API) {
+      await apiAssignBed(ticketId, bedId);
+      await state.loadResources();
+      return;
+    }
     set((s) => ({
       beds: s.beds.map((b) =>
         b.id === bedId
-          ? { ...b, status: 'occupied' as const, currentPatientId: patientId }
+          ? { ...b, status: 'occupied' as const, currentPatientId: ticketId }
           : b
       ),
     }));
@@ -129,6 +164,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
 
   refreshSnapshot: () => {
     const state = get();
+    if (!state.useMock) return;
     const availableDoctors = state.doctors.filter((d) => d.status === 'available').length;
     const availableBeds = state.beds.filter((b) => b.status === 'available').length;
     const availableVentilators = state.equipment.filter(
@@ -147,9 +183,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
         totalVentilators: state.equipment.filter((e) => e.type === 'ventilator').length,
         icuOccupancy: icuBeds.length
           ? Math.round(
-              (icuBeds.filter((b) => b.status === 'occupied').length /
-                icuBeds.length) *
-                100
+              (icuBeds.filter((b) => b.status === 'occupied').length / icuBeds.length) * 100
             )
           : 0,
         emergencyOccupancy: emergencyBeds.length

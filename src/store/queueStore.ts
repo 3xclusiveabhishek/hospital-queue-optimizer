@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { QueuePriority, QueueStatus, QueueTicket } from '../types/domain';
 import { mockQueue } from '../data/mock';
+import { USE_LIVE_API } from '../config';
+import { fetchQueueTickets, updateTicket as apiUpdateTicket } from '../services/api';
+import { useAuthStore } from './authStore';
 
 type SortField = 'priority' | 'waitTime' | 'tokenNumber' | 'checkedInAt';
 type SortDirection = 'asc' | 'desc';
@@ -14,35 +17,17 @@ interface QueueStore {
   sortField: SortField;
   sortDirection: SortDirection;
   isRefreshing: boolean;
+  useMock: boolean;
 
-  /** Load initial queue data */
-  loadQueue: () => void;
-
-  /** Search by patient name or token */
+  loadQueue: () => Promise<void>;
   setSearchQuery: (query: string) => void;
-
-  /** Filter by priority level */
   setPriorityFilter: (priority: QueuePriority | 'all') => void;
-
-  /** Filter by status */
   setStatusFilter: (status: QueueStatus | 'all') => void;
-
-  /** Sort queue */
   setSortField: (field: SortField) => void;
-
-  /** Toggle sort direction */
   toggleSortDirection: () => void;
-
-  /** Add a new ticket to the queue */
   addTicket: (ticket: QueueTicket) => void;
-
-  /** Update a ticket (status change, assignment, etc.) */
-  updateTicket: (ticketId: string, updates: Partial<QueueTicket>) => void;
-
-  /** Remove a ticket */
+  updateTicket: (ticketId: string, updates: Partial<QueueTicket>) => Promise<void>;
   removeTicket: (ticketId: string) => void;
-
-  /** Simulate refresh */
   refresh: () => Promise<void>;
 }
 
@@ -63,7 +48,6 @@ function applyFiltersAndSort(
 ): QueueTicket[] {
   let result = [...tickets];
 
-  // Search
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
     result = result.filter(
@@ -74,17 +58,14 @@ function applyFiltersAndSort(
     );
   }
 
-  // Priority filter
   if (priorityFilter !== 'all') {
     result = result.filter((t) => t.priority === priorityFilter);
   }
 
-  // Status filter
   if (statusFilter !== 'all') {
     result = result.filter((t) => t.status === statusFilter);
   }
 
-  // Sort
   result.sort((a, b) => {
     let cmp = 0;
     switch (sortField) {
@@ -107,6 +88,20 @@ function applyFiltersAndSort(
   return result;
 }
 
+function setTickets(state: QueueStore, tickets: QueueTicket[]) {
+  return {
+    tickets,
+    filteredTickets: applyFiltersAndSort(
+      tickets,
+      state.searchQuery,
+      state.priorityFilter,
+      state.statusFilter,
+      state.sortField,
+      state.sortDirection
+    ),
+  };
+}
+
 export const useQueueStore = create<QueueStore>((set, get) => ({
   tickets: [],
   filteredTickets: [],
@@ -116,21 +111,20 @@ export const useQueueStore = create<QueueStore>((set, get) => ({
   sortField: 'priority',
   sortDirection: 'asc',
   isRefreshing: false,
+  useMock: true,
 
-  loadQueue: () => {
-    const tickets = mockQueue;
-    const state = get();
-    set({
-      tickets,
-      filteredTickets: applyFiltersAndSort(
-        tickets,
-        state.searchQuery,
-        state.priorityFilter,
-        state.statusFilter,
-        state.sortField,
-        state.sortDirection
-      ),
-    });
+  loadQueue: async () => {
+    const apiOk = USE_LIVE_API && useAuthStore.getState().apiAvailable;
+    if (apiOk) {
+      try {
+        const tickets = await fetchQueueTickets();
+        set({ ...setTickets(get(), tickets), useMock: false });
+        return;
+      } catch {
+        // fall back to mock
+      }
+    }
+    set({ ...setTickets(get(), mockQueue), useMock: true });
   },
 
   setSearchQuery: (query) => {
@@ -211,69 +205,35 @@ export const useQueueStore = create<QueueStore>((set, get) => ({
 
   addTicket: (ticket) => {
     const state = get();
-    const updated = [...state.tickets, ticket];
-    set({
-      tickets: updated,
-      filteredTickets: applyFiltersAndSort(
-        updated,
-        state.searchQuery,
-        state.priorityFilter,
-        state.statusFilter,
-        state.sortField,
-        state.sortDirection
-      ),
-    });
+    set(setTickets(state, [...state.tickets, ticket]));
   },
 
-  updateTicket: (ticketId, updates) => {
+  updateTicket: async (ticketId, updates) => {
     const state = get();
-    const updated = state.tickets.map((t) =>
+    if (!state.useMock && USE_LIVE_API) {
+      try {
+        const updated = await apiUpdateTicket(ticketId, updates);
+        const tickets = state.tickets.map((t) => (t.id === ticketId ? updated : t));
+        set(setTickets(state, tickets));
+        return;
+      } catch {
+        // local fallback
+      }
+    }
+    const tickets = state.tickets.map((t) =>
       t.id === ticketId ? { ...t, ...updates } : t
     );
-    set({
-      tickets: updated,
-      filteredTickets: applyFiltersAndSort(
-        updated,
-        state.searchQuery,
-        state.priorityFilter,
-        state.statusFilter,
-        state.sortField,
-        state.sortDirection
-      ),
-    });
+    set(setTickets(state, tickets));
   },
 
   removeTicket: (ticketId) => {
     const state = get();
-    const updated = state.tickets.filter((t) => t.id !== ticketId);
-    set({
-      tickets: updated,
-      filteredTickets: applyFiltersAndSort(
-        updated,
-        state.searchQuery,
-        state.priorityFilter,
-        state.statusFilter,
-        state.sortField,
-        state.sortDirection
-      ),
-    });
+    set(setTickets(state, state.tickets.filter((t) => t.id !== ticketId)));
   },
 
   refresh: async () => {
     set({ isRefreshing: true });
-    // Simulate API call latency
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    const state = get();
-    set({
-      isRefreshing: false,
-      filteredTickets: applyFiltersAndSort(
-        state.tickets,
-        state.searchQuery,
-        state.priorityFilter,
-        state.statusFilter,
-        state.sortField,
-        state.sortDirection
-      ),
-    });
+    await get().loadQueue();
+    set({ isRefreshing: false });
   },
 }));

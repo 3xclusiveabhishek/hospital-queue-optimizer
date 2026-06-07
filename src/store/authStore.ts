@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User, UserRole } from '../types/domain';
+import { USE_LIVE_API } from '../config';
+import { checkApiHealth, fetchCurrentUser, loginUser, refreshToken } from '../services/api';
 
 const AUTH_TOKEN_KEY = '@hqos/auth_token';
 const AUTH_USER_KEY = '@hqos/auth_user';
@@ -10,22 +12,22 @@ interface AuthStore {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  apiAvailable: boolean;
 
-  /** Hydrate auth state from AsyncStorage on app start */
   hydrate: () => Promise<void>;
-
-  /** Log in with user and token */
   login: (user: User, token: string) => Promise<void>;
-
-  /** Log out and clear persisted state */
+  loginWithCredentials: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-
-  /** Quick role-based demo login (for dev/hackathon) */
   demoLogin: (role: UserRole) => Promise<void>;
-
-  /** Update user profile */
   updateUser: (updates: Partial<User>) => void;
 }
+
+const demoCredentials: Record<UserRole, { email: string; password: string }> = {
+  patient: { email: 'ravi@demo.com', password: 'demo123' },
+  nurse: { email: 'priya@hospital.com', password: 'demo123' },
+  doctor: { email: 'anand@hospital.com', password: 'demo123' },
+  admin: { email: 'admin@hospital.com', password: 'demo123' },
+};
 
 const demoUsers: Record<UserRole, User> = {
   patient: {
@@ -65,20 +67,44 @@ const demoUsers: Record<UserRole, User> = {
   },
 };
 
-export const useAuthStore = create<AuthStore>((set) => ({
+export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   token: null,
   isAuthenticated: false,
   isLoading: true,
+  apiAvailable: false,
 
   hydrate: async () => {
     try {
+      const apiOk = USE_LIVE_API && (await checkApiHealth());
+      set({ apiAvailable: apiOk });
+
       const [tokenValue, userValue] = await Promise.all([
         AsyncStorage.getItem(AUTH_TOKEN_KEY),
         AsyncStorage.getItem(AUTH_USER_KEY),
       ]);
+
       if (tokenValue && userValue) {
-        const user = JSON.parse(userValue) as User;
+        let user = JSON.parse(userValue) as User;
+        if (apiOk && !tokenValue.startsWith('demo-token-')) {
+          try {
+            const refreshed = await refreshToken(tokenValue);
+            await AsyncStorage.setItem(AUTH_TOKEN_KEY, refreshed.token);
+            user = await fetchCurrentUser();
+            await AsyncStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+            set({
+              user,
+              token: refreshed.token,
+              isAuthenticated: true,
+              isLoading: false,
+            });
+            return;
+          } catch {
+            await AsyncStorage.multiRemove([AUTH_TOKEN_KEY, AUTH_USER_KEY]);
+            set({ isLoading: false });
+            return;
+          }
+        }
         set({ user, token: tokenValue, isAuthenticated: true, isLoading: false });
       } else {
         set({ isLoading: false });
@@ -96,6 +122,16 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ user, token, isAuthenticated: true });
   },
 
+  loginWithCredentials: async (email, password) => {
+    const { apiAvailable } = get();
+    if (apiAvailable) {
+      const { user, token } = await loginUser(email, password);
+      await get().login(user, token);
+      return;
+    }
+    throw new Error('Backend unavailable. Start the API server or use quick demo login.');
+  },
+
   logout: async () => {
     await Promise.all([
       AsyncStorage.removeItem(AUTH_TOKEN_KEY),
@@ -105,13 +141,20 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   demoLogin: async (role) => {
+    const { apiAvailable } = get();
+    if (apiAvailable) {
+      try {
+        const creds = demoCredentials[role];
+        const { user, token } = await loginUser(creds.email, creds.password);
+        await get().login(user, token);
+        return;
+      } catch {
+        // fall through to offline demo
+      }
+    }
     const user = demoUsers[role];
     const token = `demo-token-${role}-${Date.now()}`;
-    await Promise.all([
-      AsyncStorage.setItem(AUTH_TOKEN_KEY, token),
-      AsyncStorage.setItem(AUTH_USER_KEY, JSON.stringify(user)),
-    ]);
-    set({ user, token, isAuthenticated: true });
+    await get().login(user, token);
   },
 
   updateUser: (updates) =>

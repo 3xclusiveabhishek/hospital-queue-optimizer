@@ -1,10 +1,11 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { OverviewScreen } from '../screens/OverviewScreen';
 import { QueueScreen } from '../screens/QueueScreen';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { TriageScreen } from '../screens/TriageScreen';
+import { TabBarIcon } from '../components/ui';
 import { colors, typography } from '../theme';
 import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types/domain';
@@ -24,14 +25,6 @@ const roleTabs: Record<UserRole, (keyof RootTabParamList)[]> = {
   nurse: ['Overview', 'Queue', 'Triage', 'Resources'],
   doctor: ['Overview', 'Queue', 'Triage', 'Resources'],
   admin: ['Overview', 'Queue', 'Triage', 'Resources', 'Analytics'],
-};
-
-const tabIcons: Record<keyof RootTabParamList, string> = {
-  Overview: 'HM',
-  Queue: 'QU',
-  Triage: 'TR',
-  Resources: 'RS',
-  Analytics: 'AN',
 };
 
 const tabLabels: Record<keyof RootTabParamList, string> = {
@@ -56,43 +49,21 @@ export function AppNavigator() {
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.surface,
-          elevation: 0,
-          shadowOpacity: 0,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.borderLight,
-        },
-        headerTitleStyle: {
-          ...typography.headingMedium,
-          color: colors.textPrimary,
-        },
+      screenOptions={({ route }) => ({
+        headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.borderLight,
-          borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 6,
-          paddingTop: 4,
-        },
-        tabBarLabelStyle: {
-          ...typography.tiny,
-          marginTop: -2,
-        },
-      }}
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarIcon: ({ focused }) => <TabBarIcon name={route.name} focused={focused} />,
+      })}
     >
       {visibleTabs.map((tabName) => (
         <Tab.Screen
           key={tabName}
           name={tabName}
           component={allScreens[tabName]}
-          options={{
-            title: tabLabels[tabName],
-            tabBarIcon: () => <Text style={styles.tabIcon}>{tabIcons[tabName]}</Text>,
-          }}
+          options={{ title: tabLabels[tabName] }}
         />
       ))}
     </Tab.Navigator>
@@ -100,8 +71,27 @@ export function AppNavigator() {
 }
 
 const styles = StyleSheet.create({
-  tabIcon: {
+  tabBar: {
+    backgroundColor: colors.surface,
+    borderTopColor: colors.borderLight,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    height: Platform.OS === 'ios' ? 84 : 64,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+    paddingTop: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+      },
+      android: { elevation: 8 },
+      default: {},
+    }),
+  },
+  tabLabel: {
     ...typography.tiny,
-    fontWeight: '800',
+    fontWeight: '500',
+    marginTop: 2,
   },
 });

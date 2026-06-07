@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Text, View, StyleSheet } from 'react-native';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthNavigator } from './src/navigation/AuthNavigator';
 import { useAuthStore } from './src/store/authStore';
-import { colors } from './src/theme/colors';
+import { colors, typography, spacing } from './src/theme';
 
 const navTheme = {
   ...DefaultTheme,
@@ -15,7 +15,7 @@ const navTheme = {
     background: colors.background,
     card: colors.surface,
     text: colors.textPrimary,
-    border: colors.border,
+    border: colors.borderLight,
     primary: colors.primary,
   },
 };
@@ -32,7 +32,9 @@ export default function App() {
   if (isLoading) {
     return (
       <View style={styles.splash}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.splashMark}>+</Text>
+        <Text style={styles.splashTitle}>Hospital Smart Queue</Text>
+        <ActivityIndicator size="small" color={colors.primary} style={styles.loader} />
       </View>
     );
   }
@@ -53,5 +55,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  splashMark: {
+    fontSize: 36,
+    fontWeight: '300',
+    color: colors.primary,
+    marginBottom: spacing.md,
+  },
+  splashTitle: {
+    ...typography.headingLarge,
+    color: colors.textPrimary,
+  },
+  loader: {
+    marginTop: spacing['2xl'],
   },
 });

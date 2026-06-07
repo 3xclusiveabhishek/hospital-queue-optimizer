@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_BASE_URL } from '../config';
 import {
   DashboardMetrics,
   QueueTicket,
@@ -10,9 +11,10 @@ import {
   Equipment,
   AuditEntry,
   Patient,
+  Hospital,
+  HospitalReview,
+  HourlyLoad,
 } from '../types/domain';
-
-const API_BASE_URL = 'http://localhost:8000';
 
 // ─── HTTP helpers ───────────────────────────────────────────────
 
@@ -41,8 +43,10 @@ async function apiPost<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`API error ${response.status}: ${path}`);
+    const text = await response.text().catch(() => '');
+    throw new Error(`API error ${response.status}: ${path} ${text}`);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -59,6 +63,15 @@ async function apiPut<T>(path: string, body: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export async function checkApiHealth(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, { method: 'GET' });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 // ─── Auth ───────────────────────────────────────────────────────
 
 export async function loginUser(email: string, password: string) {
@@ -68,12 +81,31 @@ export async function loginUser(email: string, password: string) {
   });
 }
 
-export async function registerPatient(data: Omit<Patient, 'id' | 'registeredAt'>) {
+export interface PatientRegisterPayload {
+  email: string;
+  password: string;
+  name: string;
+  age: number;
+  gender: string;
+  phone: string;
+  idNumber?: string;
+  bloodGroup?: string;
+  emergencyContact: { name: string; relationship: string; phone: string };
+  medicalHistory: Record<string, boolean | string>;
+  currentMedications: string;
+  allergies: string;
+}
+
+export async function registerPatient(data: PatientRegisterPayload) {
   return apiPost<Patient>('/auth/register', data);
 }
 
 export async function refreshToken(token: string) {
   return apiPost<{ token: string }>('/auth/refresh', { token });
+}
+
+export async function fetchCurrentUser() {
+  return apiGet<User>('/auth/me');
 }
 
 // ─── Queue ──────────────────────────────────────────────────────
@@ -101,7 +133,16 @@ export async function updateTicket(
 
 // ─── Triage ─────────────────────────────────────────────────────
 
-export async function submitTriage(assessment: Omit<TriageAssessment, 'id'>) {
+export type TriageSubmitPayload = Omit<
+  TriageAssessment,
+  'id' | 'ticketId' | 'patientId'
+> & {
+  ticketId?: string;
+  patientId?: string;
+  patientName?: string;
+};
+
+export async function submitTriage(assessment: TriageSubmitPayload) {
   return apiPost<TriageAssessment>('/triage', assessment);
 }
 
@@ -139,4 +180,24 @@ export async function fetchDashboardMetrics() {
 
 export async function fetchAuditLog() {
   return apiGet<AuditEntry[]>('/analytics/audit');
+}
+
+export async function fetchHourlyLoad() {
+  return apiGet<HourlyLoad[]>('/analytics/hourly-load');
+}
+
+// ─── Hospitals ──────────────────────────────────────────────────
+
+export async function fetchHospitals() {
+  return apiGet<Hospital[]>('/hospitals');
+}
+
+export async function fetchHospitalReviews() {
+  return apiGet<HospitalReview[]>('/hospitals/reviews');
+}
+
+export async function submitHospitalReview(
+  data: Omit<HospitalReview, 'id' | 'createdAt'>
+) {
+  return apiPost<HospitalReview>('/hospitals/reviews', data);
 }

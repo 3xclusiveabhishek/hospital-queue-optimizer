@@ -17,9 +17,14 @@ export function AuthNavigator() {
     <Stack.Navigator
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
-        headerTitleStyle: { ...typography.headingMedium, color: colors.textPrimary },
+        headerTitleStyle: {
+          ...typography.headingMedium,
+          color: colors.textPrimary,
+        },
         headerTintColor: colors.primary,
         headerShadowVisible: false,
+        headerBackTitleVisible: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen
@@ -30,7 +35,7 @@ export function AuthNavigator() {
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{ title: 'Register' }}
+        options={{ title: 'Register', headerLargeTitle: false }}
       />
       <Stack.Screen
         name="RoleSelect"

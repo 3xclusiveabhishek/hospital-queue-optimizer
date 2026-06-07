@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, typography, spacing, radii, elevation } from '../theme';
+import { ScreenHero } from '../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResourceStore } from '../store/resourceStore';
 import { useQueueStore } from '../store/queueStore';
 import { Bed, Doctor, Equipment, ResourceStatus } from '../types/domain';
@@ -15,6 +17,7 @@ const statusColors: Record<ResourceStatus, { bg: string; text: string; label: st
 };
 
 export function ResourcesScreen() {
+  const insets = useSafeAreaInsets();
   const { doctors, beds, equipment, snapshot, loadResources } = useResourceStore();
   const { filteredTickets, loadQueue } = useQueueStore();
   const [activeTab, setActiveTab] = useState<TabKey>('doctors');
@@ -33,10 +36,16 @@ export function ResourcesScreen() {
     : 0;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.eyebrow}>Resource allocator</Text>
-      <Text style={styles.title}>Beds, Staff, Equipment</Text>
-      <Text style={styles.subtitle}>Match critical patients to capacity and flag overflow before the queue stalls.</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <ScreenHero
+        eyebrow="Resource allocation"
+        title="Capacity"
+        subtitle="Match critical patients to beds, staff, and equipment before the queue stalls."
+      />
 
       <View style={styles.summaryRow}>
         <SummaryCard title="Doctors" available={snapshot.availableDoctors} total={snapshot.totalDoctors} accentColor={colors.success} />

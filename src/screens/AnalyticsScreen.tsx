@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, typography, spacing, radii, elevation } from '../theme';
 import { mockAuditLog, mockHourlyLoad, mockMetrics } from '../data/mock';
-import { AuditAction } from '../types/domain';
+import { AuditAction, AuditEntry, DashboardMetrics, HourlyLoad } from '../types/domain';
+import { fetchAuditLog, fetchDashboardMetrics, fetchHourlyLoad } from '../services/api';
+import { useAuthStore } from '../store/authStore';
+import { USE_LIVE_API } from '../config';
+import { ScreenHero } from '../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TabKey = 'overview' | 'trends' | 'forecast' | 'audit';
 
@@ -20,13 +25,42 @@ const auditLabels: Record<AuditAction, string> = {
 };
 
 export function AnalyticsScreen() {
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [metrics, setMetrics] = useState<DashboardMetrics>(mockMetrics);
+  const [hourlyLoad, setHourlyLoad] = useState<HourlyLoad[]>(mockHourlyLoad);
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>(mockAuditLog);
+  const apiAvailable = useAuthStore((s) => s.apiAvailable);
+
+  useEffect(() => {
+    if (!USE_LIVE_API || !apiAvailable) return;
+    (async () => {
+      try {
+        const [m, h, a] = await Promise.all([
+          fetchDashboardMetrics(),
+          fetchHourlyLoad(),
+          fetchAuditLog(),
+        ]);
+        setMetrics(m);
+        setHourlyLoad(h);
+        setAuditLog(a);
+      } catch {
+        // keep mock fallback
+      }
+    })();
+  }, [apiAvailable]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.eyebrow}>Admin analytics</Text>
-      <Text style={styles.title}>Operations and Audit</Text>
-      <Text style={styles.subtitle}>Monitor throughput, resource pressure, surge risk, and safety-critical actions.</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <ScreenHero
+        eyebrow="Admin analytics"
+        title="Operations"
+        subtitle="Throughput, resource pressure, surge risk, and safety-critical actions."
+      />
 
       <View style={styles.tabRow}>
         {([
@@ -41,26 +75,26 @@ export function AnalyticsScreen() {
         ))}
       </View>
 
-      {activeTab === 'overview' && <OverviewTab />}
-      {activeTab === 'trends' && <TrendsTab />}
-      {activeTab === 'forecast' && <ForecastTab />}
-      {activeTab === 'audit' && <AuditTab />}
+      {activeTab === 'overview' && <OverviewTab metrics={metrics} />}
+      {activeTab === 'trends' && <TrendsTab hourlyLoad={hourlyLoad} />}
+      {activeTab === 'forecast' && <ForecastTab hourlyLoad={hourlyLoad} />}
+      {activeTab === 'audit' && <AuditTab auditLog={auditLog} />}
 
       <View style={{ height: spacing['5xl'] }} />
     </ScrollView>
   );
 }
 
-function OverviewTab() {
+function OverviewTab({ metrics }: { metrics: DashboardMetrics }) {
   return (
     <>
       <View style={styles.kpiGrid}>
-        <KPICard label="Patients seen" value={mockMetrics.patientsSeenToday.toString()} trend="+12%" tone="success" />
-        <KPICard label="Avg wait" value={`${mockMetrics.avgWaitMinutes} min`} trend="-8%" tone="warning" />
-        <KPICard label="Occupancy" value={`${mockMetrics.occupancyPercentage}%`} tone="primary" />
-        <KPICard label="Critical active" value={mockMetrics.criticalCasesActive.toString()} tone="danger" />
-        <KPICard label="Triage SLA" value={`${mockMetrics.triageWithin10MinutesPercentage}%`} trend="+3%" tone="success" />
-        <KPICard label="Bed turnover" value={mockMetrics.bedTurnoverRate.toString()} tone="info" />
+        <KPICard label="Patients seen" value={metrics.patientsSeenToday.toString()} trend="+12%" tone="success" />
+        <KPICard label="Avg wait" value={`${metrics.avgWaitMinutes} min`} trend="-8%" tone="warning" />
+        <KPICard label="Occupancy" value={`${metrics.occupancyPercentage}%`} tone="primary" />
+        <KPICard label="Critical active" value={metrics.criticalCasesActive.toString()} tone="danger" />
+        <KPICard label="Triage SLA" value={`${metrics.triageWithin10MinutesPercentage}%`} trend="+3%" tone="success" />
+        <KPICard label="Bed turnover" value={metrics.bedTurnoverRate.toString()} tone="info" />
       </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>System story coverage</Text>
@@ -75,15 +109,15 @@ function OverviewTab() {
   );
 }
 
-function TrendsTab() {
-  const maxCount = Math.max(...mockHourlyLoad.map((h) => h.patientCount));
+function TrendsTab({ hourlyLoad }: { hourlyLoad: HourlyLoad[] }) {
+  const maxCount = Math.max(...hourlyLoad.map((h) => h.patientCount));
   return (
     <>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Patient load today</Text>
         <Text style={styles.cardSubtitle}>Hourly arrivals with peak load highlighted.</Text>
         <View style={styles.barChart}>
-          {mockHourlyLoad.map((h) => {
+          {hourlyLoad.map((h) => {
             const height = maxCount > 0 ? (h.patientCount / maxCount) * 130 : 0;
             const isPeak = h.patientCount === maxCount;
             return (
@@ -99,7 +133,7 @@ function TrendsTab() {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Wait time by hour</Text>
-        {mockHourlyLoad.map((h) => (
+        {hourlyLoad.map((h) => (
           <View key={h.hour} style={styles.waitRow}>
             <Text style={styles.waitHour}>{h.hour}</Text>
             <View style={styles.waitTrack}>
@@ -121,9 +155,9 @@ function TrendsTab() {
   );
 }
 
-function ForecastTab() {
-  const peak = Math.max(...mockHourlyLoad.map((h) => h.patientCount));
-  const peakHour = mockHourlyLoad.find((h) => h.patientCount === peak)?.hour ?? '10:00';
+function ForecastTab({ hourlyLoad }: { hourlyLoad: HourlyLoad[] }) {
+  const peak = Math.max(...hourlyLoad.map((h) => h.patientCount));
+  const peakHour = hourlyLoad.find((h) => h.patientCount === peak)?.hour ?? '10:00';
   const risk = peak >= 30 ? 'High' : peak >= 20 ? 'Medium' : 'Low';
 
   return (
@@ -151,13 +185,13 @@ function ForecastTab() {
   );
 }
 
-function AuditTab() {
+function AuditTab({ auditLog }: { auditLog: AuditEntry[] }) {
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Audit trail</Text>
       <Text style={styles.cardSubtitle}>Every high-impact action is traceable by role and timestamp.</Text>
-      {mockAuditLog.map((entry, index) => (
-        <View key={entry.id} style={[styles.auditRow, index < mockAuditLog.length - 1 && styles.auditRowBorder]}>
+      {auditLog.map((entry, index) => (
+        <View key={entry.id} style={[styles.auditRow, index < auditLog.length - 1 && styles.auditRowBorder]}>
           <View style={styles.auditLabel}>
             <Text style={styles.auditLabelText}>{auditLabels[entry.action] ?? 'Action'}</Text>
           </View>
@@ -227,15 +261,13 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     paddingVertical: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radii.full,
     alignItems: 'center',
     backgroundColor: colors.surface,
   },
-  tabActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  tabText: { ...typography.caption, color: colors.textSecondary },
-  tabTextActive: { color: colors.primary, fontWeight: '800' },
+  tabActive: { backgroundColor: colors.textPrimary },
+  tabText: { ...typography.caption, color: colors.textSecondary, fontWeight: '500' },
+  tabTextActive: { color: colors.textOnPrimary, fontWeight: '600' },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   kpiCard: {
     width: '47%',
@@ -281,7 +313,7 @@ const styles = StyleSheet.create({
   waitFill: { height: '100%', borderRadius: 3 },
   waitValue: { ...typography.caption, color: colors.textSecondary, width: 34, textAlign: 'right' },
   forecastHero: {
-    backgroundColor: colors.ai,
+    backgroundColor: colors.surfaceDark,
     borderRadius: radii.xl,
     padding: spacing.xl,
     ...elevation.md,

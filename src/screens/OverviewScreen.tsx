@@ -16,7 +16,10 @@ import { useQueueStore } from '../store/queueStore';
 import { useResourceStore } from '../store/resourceStore';
 import { useHospitalStore } from '../store/hospitalStore';
 import { mockHourlyLoad, mockMetrics } from '../data/mock';
-import { QueuePriority, QueueTicket, UserRole } from '../types/domain';
+import { DashboardMetrics, QueuePriority, QueueTicket, UserRole } from '../types/domain';
+import { fetchDashboardMetrics } from '../services/api';
+import { USE_LIVE_API } from '../config';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const roleCopy: Record<UserRole, { title: string; subtitle: string; focus: string }> = {
   patient: {
@@ -42,6 +45,7 @@ const roleCopy: Record<UserRole, { title: string; subtitle: string; focus: strin
 };
 
 export function OverviewScreen() {
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { filteredTickets, loadQueue } = useQueueStore();
@@ -53,12 +57,21 @@ export function OverviewScreen() {
   const [waitTimeOption, setWaitTimeOption] = useState<'short' | 'medium' | 'long'>('medium');
   const [reportMessage, setReportMessage] = useState('');
   const [reportRating, setReportRating] = useState(4);
+  const [metrics, setMetrics] = useState<DashboardMetrics>(mockMetrics);
+  const apiAvailable = useAuthStore((s) => s.apiAvailable);
 
   useEffect(() => {
     loadQueue();
     loadResources();
     loadHospitals();
   }, []);
+
+  useEffect(() => {
+    if (!USE_LIVE_API || !apiAvailable) return;
+    fetchDashboardMetrics()
+      .then(setMetrics)
+      .catch(() => {});
+  }, [apiAvailable]);
 
   useEffect(() => {
     if (!selectedHospitalId && hospitals.length > 0) {
@@ -81,7 +94,7 @@ export function OverviewScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
@@ -102,9 +115,9 @@ export function OverviewScreen() {
       </View>
 
       <View style={styles.kpiGrid}>
-        <MetricCard label="Active queue" value={mockMetrics.activeQueue} tone="primary" />
-        <MetricCard label="Avg wait" value={mockMetrics.avgWaitMinutes} suffix=" min" tone="warning" />
-        <MetricCard label="Occupancy" value={mockMetrics.occupancyPercentage} suffix="%" tone="info" />
+        <MetricCard label="Active queue" value={metrics.activeQueue} tone="primary" />
+        <MetricCard label="Avg wait" value={metrics.avgWaitMinutes} suffix=" min" tone="warning" />
+        <MetricCard label="Occupancy" value={metrics.occupancyPercentage} suffix="%" tone="info" />
         <MetricCard label="Critical" value={criticalTickets.length} tone="danger" />
       </View>
 
@@ -548,20 +561,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eyebrow: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+    ...typography.eyebrow,
+    color: colors.textTertiary,
   },
   title: {
     ...typography.displayLarge,
     color: colors.textPrimary,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
   subtitle: {
-    ...typography.bodyMedium,
+    ...typography.bodyLarge,
     color: colors.textSecondary,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
   identityRow: {
     flexDirection: 'row',
@@ -575,27 +586,28 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   roleBadge: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 2,
   },
   roleText: {
     ...typography.tiny,
-    color: colors.primary,
-    fontWeight: '800',
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   logoutBtn: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
     alignSelf: 'flex-start',
+    ...elevation.sm,
   },
   logoutText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
+    fontWeight: '500',
   },
   pressed: {
     opacity: 0.72,
@@ -609,17 +621,17 @@ const styles = StyleSheet.create({
   metricCard: {
     width: '47%',
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
     ...elevation.sm,
   },
   metricValue: {
     ...typography.displayMedium,
   },
   heroCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surfaceDark,
     borderRadius: radii.xl,
-    padding: spacing.xl,
+    padding: spacing['2xl'],
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -797,8 +809,8 @@ const styles = StyleSheet.create({
   primaryButton: {
     marginTop: spacing.lg,
     backgroundColor: colors.primary,
-    borderRadius: radii.md,
-    paddingVertical: spacing.md,
+    borderRadius: radii.full,
+    paddingVertical: spacing.md + 2,
     alignItems: 'center',
   },
   primaryButtonText: {

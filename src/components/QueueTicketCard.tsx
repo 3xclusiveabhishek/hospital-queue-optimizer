@@ -19,26 +19,20 @@ const statusLabels: Record<QueueStatus, string> = {
   transferred: 'Transferred',
 };
 
-const statusColors: Record<QueueStatus, string> = {
-  waiting: colors.textTertiary,
-  in_triage: colors.warning,
-  triaged: colors.info,
-  assigned: colors.ai,
-  in_treatment: colors.success,
-  discharged: colors.textTertiary,
-  transferred: colors.textSecondary,
-};
-
 export function QueueTicketCard({ ticket, onPress, compact }: QueueTicketCardProps) {
   const pc = priorityColors[ticket.priority];
 
   return (
-    <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={onPress}>
-      <View style={[styles.accentBar, { backgroundColor: pc.text }]} />
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      onPress={onPress}
+    >
       <View style={styles.content}>
         <View style={styles.topRow}>
           <View style={styles.nameBlock}>
-            <Text style={styles.patientName} numberOfLines={1}>{ticket.patientName}</Text>
+            <Text style={styles.patientName} numberOfLines={1}>
+              {ticket.patientName}
+            </Text>
             <Text style={styles.tokenText}>Token #{ticket.tokenNumber}</Text>
           </View>
           <View style={[styles.priorityBadge, { backgroundColor: pc.bg }]}>
@@ -46,22 +40,23 @@ export function QueueTicketCard({ ticket, onPress, compact }: QueueTicketCardPro
           </View>
         </View>
 
-        {!compact ? <Text style={styles.symptoms} numberOfLines={2}>{ticket.symptoms}</Text> : null}
+        {!compact ? (
+          <Text style={styles.symptoms} numberOfLines={2}>
+            {ticket.symptoms}
+          </Text>
+        ) : null}
 
         <View style={styles.bottomRow}>
-          <View style={styles.statusChip}>
-            <View style={[styles.statusDot, { backgroundColor: statusColors[ticket.status] }]} />
-            <Text style={styles.statusText}>{statusLabels[ticket.status]}</Text>
-          </View>
-
-          {ticket.status === 'waiting' || ticket.status === 'triaged' ? (
-            <View style={styles.waitChip}>
-              <Text style={styles.waitText}>ETA {ticket.estimatedWaitMinutes} min</Text>
-            </View>
-          ) : null}
-
-          {ticket.queuePosition > 0 ? <Text style={styles.queuePos}>#{ticket.queuePosition} in queue</Text> : null}
-          {ticket.triageScore !== undefined ? <Text style={styles.triageScore}>Score {ticket.triageScore}</Text> : null}
+          <Text style={styles.statusText}>{statusLabels[ticket.status]}</Text>
+          {(ticket.status === 'waiting' || ticket.status === 'triaged') && (
+            <Text style={styles.metaText}>{ticket.estimatedWaitMinutes} min</Text>
+          )}
+          {ticket.queuePosition > 0 && (
+            <Text style={styles.metaText}>#{ticket.queuePosition}</Text>
+          )}
+          {ticket.triageScore !== undefined && (
+            <Text style={[styles.metaText, styles.scoreText]}>{ticket.triageScore}</Text>
+          )}
         </View>
       </View>
     </Pressable>
@@ -72,20 +67,20 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    flexDirection: 'row',
     marginBottom: spacing.md,
-    overflow: 'hidden',
-    ...elevation.sm,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   cardPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.99 }],
-  },
-  accentBar: {
-    width: 4,
+    opacity: 0.92,
+    transform: [{ scale: 0.98 }],
   },
   content: {
-    flex: 1,
     padding: spacing.lg,
   },
   topRow: {
@@ -100,70 +95,51 @@ const styles = StyleSheet.create({
   patientName: {
     ...typography.headingSmall,
     color: colors.textPrimary,
+    fontWeight: '600',
   },
   tokenText: {
     ...typography.caption,
     color: colors.textTertiary,
-    marginTop: 2,
+    marginTop: 6,
+    fontWeight: '500',
   },
   priorityBadge: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     borderRadius: radii.full,
   },
   priorityText: {
     ...typography.caption,
-    fontWeight: '800',
+    fontWeight: '700',
+    fontSize: 12,
+    letterSpacing: 0.3,
   },
   symptoms: {
     ...typography.bodySmall,
     color: colors.textSecondary,
-    marginTop: spacing.sm,
-    lineHeight: 18,
+    marginTop: spacing.lg,
+    lineHeight: 20,
   },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.md,
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  statusChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.backgroundSecondary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: spacing.xs,
+    marginTop: spacing.lg,
+    gap: spacing.lg,
   },
   statusText: {
-    ...typography.tiny,
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    fontSize: 12,
   },
-  waitChip: {
-    backgroundColor: colors.warningBg,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
-  },
-  waitText: {
-    ...typography.tiny,
-    color: colors.warning,
-    fontWeight: '800',
-  },
-  queuePos: {
-    ...typography.tiny,
+  metaText: {
+    ...typography.caption,
     color: colors.textTertiary,
+    fontWeight: '500',
+    fontSize: 12,
   },
-  triageScore: {
-    ...typography.tiny,
-    color: colors.ai,
-    fontWeight: '800',
+  scoreText: {
+    color: colors.primary,
+    fontWeight: '700',
   },
 });

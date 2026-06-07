@@ -10,8 +10,10 @@ import {
 } from 'react-native';
 import { colors, typography, spacing, radii, elevation, priorityColors } from '../theme';
 import { QueueTicketCard } from '../components/QueueTicketCard';
+import { FilterChip, ScreenHero } from '../components/ui';
 import { useQueueStore } from '../store/queueStore';
 import { QueuePriority, QueueStatus } from '../types/domain';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const priorities: { label: string; value: QueuePriority | 'all' }[] = [
   { label: 'All', value: 'all' },
@@ -30,6 +32,7 @@ const statuses: { label: string; value: QueueStatus | 'all' }[] = [
 ];
 
 export function QueueScreen() {
+  const insets = useSafeAreaInsets();
   const {
     filteredTickets,
     tickets,
@@ -67,11 +70,14 @@ export function QueueScreen() {
         showsVerticalScrollIndicator={false}
         onRefresh={refresh}
         refreshing={isRefreshing}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingTop: insets.top + spacing.lg }]}
         ListHeaderComponent={
           <View>
-            <Text style={styles.title}>Smart Priority Queue</Text>
-            <Text style={styles.subtitle}>Patients are ordered by severity, wait time, and care status.</Text>
+            <ScreenHero
+              eyebrow="Live queue"
+              title="Priority Queue"
+              subtitle="Patients ordered by clinical severity, wait time, and care status."
+            />
 
             {nextTicket ? (
               <View style={styles.nextCard}>
@@ -97,7 +103,7 @@ export function QueueScreen() {
               {priorityCounts.map((item) => {
                 const pc = priorityColors[item.priority];
                 return (
-                  <View key={item.priority} style={[styles.laneCard, { borderColor: pc.text }]}>
+                  <View key={item.priority} style={[styles.laneCard, { borderTopColor: pc.text }]}>
                     <Text style={[styles.laneCount, { color: pc.text }]}>{item.count}</Text>
                     <Text style={styles.laneLabel}>{pc.label}</Text>
                   </View>
@@ -180,41 +186,21 @@ export function QueueScreen() {
   );
 }
 
-function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable style={[styles.filterChip, active && styles.filterChipActive]} onPress={onPress}>
-      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
   },
   listContent: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing['5xl'],
   },
-  title: {
-    ...typography.displayLarge,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    ...typography.bodyMedium,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-  },
   nextCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceDark,
     borderRadius: radii.xl,
     padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    marginBottom: spacing.md,
-    ...elevation.sm,
+    marginBottom: spacing.lg,
+    ...elevation.md,
   },
   nextHeader: {
     flexDirection: 'row',
@@ -223,19 +209,17 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   nextLabel: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+    ...typography.eyebrow,
+    color: 'rgba(255,255,255,0.65)',
   },
   nextName: {
     ...typography.headingLarge,
-    color: colors.textPrimary,
+    color: colors.textOnDark,
     marginTop: spacing.sm,
   },
   nextBody: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.bodyMedium,
+    color: 'rgba(255,255,255,0.72)',
     marginTop: spacing.xs,
   },
   nextMetaRow: {
@@ -246,11 +230,12 @@ const styles = StyleSheet.create({
   },
   nextMeta: {
     ...typography.caption,
-    color: colors.textSecondary,
-    backgroundColor: colors.backgroundSecondary,
+    color: 'rgba(255,255,255,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    fontWeight: '500',
   },
   priorityBadge: {
     paddingHorizontal: spacing.md,
@@ -270,9 +255,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1,
+    padding: spacing.lg,
     alignItems: 'center',
+    borderTopWidth: 3,
     ...elevation.sm,
   },
   laneCount: {
@@ -287,18 +272,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    minHeight: 48,
-    marginBottom: spacing.md,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.lg,
+    minHeight: 44,
+    marginBottom: spacing.lg,
+    ...elevation.sm,
   },
   searchPrefix: {
-    ...typography.caption,
-    color: colors.textSecondary,
+    ...typography.bodyMedium,
+    color: colors.textTertiary,
     marginRight: spacing.sm,
-    fontWeight: '800',
   },
   searchInput: {
     flex: 1,
@@ -314,26 +297,6 @@ const styles = StyleSheet.create({
   filterRow: {
     gap: spacing.sm,
     paddingBottom: spacing.md,
-  },
-  filterChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  filterChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
-  },
-  filterChipText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  filterChipTextActive: {
-    color: colors.primary,
-    fontWeight: '800',
   },
   summaryRow: {
     flexDirection: 'row',
@@ -356,24 +319,25 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   sortChip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
   },
   sortChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.textPrimary,
+    borderColor: colors.textPrimary,
   },
   sortText: {
     ...typography.caption,
     color: colors.textSecondary,
+    fontWeight: '500',
   },
   sortTextActive: {
-    color: colors.primary,
-    fontWeight: '800',
+    color: colors.textOnPrimary,
+    fontWeight: '600',
   },
   empty: {
     alignItems: 'center',

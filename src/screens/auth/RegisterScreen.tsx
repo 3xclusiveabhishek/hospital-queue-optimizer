@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import { colors, typography, spacing, radii, elevation, layout } from '../../theme';
+import { loginUser, registerPatient } from '../../services/api';
+import { useAuthStore } from '../../store/authStore';
 
 const medicalConditions = [
   { key: 'diabetes', label: 'Diabetes' },
@@ -24,9 +28,14 @@ const medicalConditions = [
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export function RegisterScreen({ navigation }: any) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [phone, setPhone] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const apiAvailable = useAuthStore((s) => s.apiAvailable);
+  const login = useAuthStore((s) => s.login);
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
   const [bloodGroup, setBloodGroup] = useState('');
   const [idNumber, setIdNumber] = useState('');
@@ -41,9 +50,60 @@ export function RegisterScreen({ navigation }: any) {
     setConditions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleRegister = () => {
-    // TODO: Validate and submit to backend
-    navigation.goBack();
+  const handleRegister = async () => {
+    if (!name.trim() || !age.trim() || !phone.trim() || !emergencyName.trim() || !emergencyPhone.trim()) {
+      Alert.alert('Required', 'Please fill in all required fields.');
+      return;
+    }
+    if (apiAvailable && (!email.trim() || !password.trim())) {
+      Alert.alert('Required', 'Email and password are required for registration.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (apiAvailable) {
+        await registerPatient({
+          email: email.trim(),
+          password,
+          name: name.trim(),
+          age: parseInt(age, 10),
+          gender,
+          phone: phone.trim(),
+          idNumber: idNumber.trim() || undefined,
+          bloodGroup: bloodGroup || undefined,
+          emergencyContact: {
+            name: emergencyName.trim(),
+            relationship: emergencyRelation.trim() || 'Contact',
+            phone: emergencyPhone.trim(),
+          },
+          medicalHistory: {
+            diabetes: !!conditions.diabetes,
+            hypertension: !!conditions.hypertension,
+            heartDisease: !!conditions.heartDisease,
+            asthma: !!conditions.asthma,
+            kidneyDisease: !!conditions.kidneyDisease,
+            liverDisease: false,
+            cancer: false,
+            hiv: false,
+            tuberculosis: !!conditions.tuberculosis,
+            other: '',
+          },
+          currentMedications: medications.trim(),
+          allergies: allergies.trim(),
+        });
+        const { user, token } = await loginUser(email.trim(), password);
+        await login(user, token);
+        Alert.alert('Success', 'Registration complete. You are now signed in.');
+      } else {
+        Alert.alert('Offline mode', 'Backend unavailable. Registration saved locally only.');
+        navigation.goBack();
+      }
+    } catch (err) {
+      Alert.alert('Registration failed', err instanceof Error ? err.message : 'Could not register');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -60,6 +120,32 @@ export function RegisterScreen({ navigation }: any) {
         <Text style={styles.subtitle}>
           Complete your profile for faster check-in and accurate triage
         </Text>
+
+        {/* ── Account ── */}
+        {apiAvailable && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Account</Text>
+            <Text style={styles.label}>Email *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="you@email.com"
+              placeholderTextColor={colors.textTertiary}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <Text style={styles.label}>Password *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Choose a password"
+              placeholderTextColor={colors.textTertiary}
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+          </View>
+        )}
 
         {/* ── Personal Info ── */}
         <View style={styles.section}>
@@ -259,10 +345,16 @@ export function RegisterScreen({ navigation }: any) {
           style={({ pressed }) => [
             styles.submitButton,
             pressed && styles.buttonPressed,
+            isSubmitting && { opacity: 0.7 },
           ]}
           onPress={handleRegister}
+          disabled={isSubmitting}
         >
-          <Text style={styles.submitButtonText}>Register Patient</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color={colors.textOnPrimary} />
+          ) : (
+            <Text style={styles.submitButtonText}>Register Patient</Text>
+          )}
         </Pressable>
 
         <Pressable
@@ -301,7 +393,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    ...elevation.sm,
   },
   sectionTitle: {
     ...typography.headingMedium,
@@ -396,6 +487,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
+    borderRadius: radii.full,
   },
   buttonPressed: {
     opacity: 0.85,

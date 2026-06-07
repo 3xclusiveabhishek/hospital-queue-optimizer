@@ -1,9 +1,7 @@
 /**
- * Hospital Smart Queue — Spacing & Layout Tokens
- * 4px base scale for pixel-perfect consistency.
+ * Apple-inspired spacing — generous whitespace, soft elevation.
  */
 
-/** Core spacing scale (multiples of 4) */
 export const spacing = {
   xxs: 2,
   xs: 4,
@@ -16,26 +14,24 @@ export const spacing = {
   '4xl': 40,
   '5xl': 48,
   '6xl': 64,
+  '7xl': 80,
 } as const;
 
-/** Border radius tokens */
 export const radii = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  '2xl': 24,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 22,
+  '2xl': 28,
   full: 999,
 } as const;
 
-/** Screen-level padding */
 export const screenPadding = {
-  horizontal: spacing.lg,
+  horizontal: spacing.xl,
   vertical: spacing.lg,
 } as const;
 
-/** Elevation / shadow presets for cards */
 export const elevation = {
   none: {
     shadowColor: 'transparent',
@@ -45,65 +41,59 @@ export const elevation = {
     elevation: 0,
   },
   sm: {
-    shadowColor: '#101828',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
     elevation: 1,
   },
   md: {
-    shadowColor: '#101828',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#101828',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
     elevation: 6,
   },
   xl: {
-    shadowColor: '#101828',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.1,
+    shadowRadius: 32,
     elevation: 10,
   },
 } as const;
 
-/** Common layout patterns */
 export const layout = {
-  /** Standard card style */
   card: {
     borderRadius: radii.lg,
-    padding: spacing.lg,
+    padding: spacing.xl,
     ...elevation.sm,
   },
-  /** Elevated card (modals, floating) */
   cardElevated: {
     borderRadius: radii.xl,
-    padding: spacing.xl,
+    padding: spacing['2xl'],
     ...elevation.md,
   },
-  /** Input field sizing */
   input: {
-    height: 48,
+    height: 50,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
   },
-  /** Large button sizing */
   buttonLarge: {
-    height: 52,
-    borderRadius: radii.md,
+    height: 50,
+    borderRadius: radii.full,
     paddingHorizontal: spacing['2xl'],
   },
-  /** Standard button sizing */
   button: {
     height: 44,
-    borderRadius: radii.md,
+    borderRadius: radii.full,
     paddingHorizontal: spacing.xl,
   },
 } as const;
