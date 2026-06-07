@@ -6,7 +6,7 @@ import { QueueScreen } from '../screens/QueueScreen';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { TriageScreen } from '../screens/TriageScreen';
 import { TabBarIcon } from '../components/ui';
-import { colors, typography } from '../theme';
+import { colors, typography, glassElevation, glassBorder, glassSurface } from '../theme';
 import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types/domain';
 
@@ -72,22 +72,13 @@ export function AppNavigator() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surface,
-    borderTopColor: colors.borderLight,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    backgroundColor: glassSurface.tint,
+    borderTopColor: glassBorder.colorLight,
+    borderTopWidth: 1,
     height: Platform.OS === 'ios' ? 84 : 64,
     paddingBottom: Platform.OS === 'ios' ? 24 : 8,
     paddingTop: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-      },
-      android: { elevation: 8 },
-      default: {},
-    }),
+    ...glassElevation.sm,
   },
   tabLabel: {
     ...typography.tiny,

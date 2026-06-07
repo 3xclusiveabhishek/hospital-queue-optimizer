@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, typography, spacing, radii, elevation, layout } from '../../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface, layout } from '../../theme';
 import { loginUser, registerPatient } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
@@ -389,10 +389,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing['2xl'],
   },
   section: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   sectionTitle: {
     ...typography.headingMedium,
@@ -416,10 +419,10 @@ const styles = StyleSheet.create({
   input: {
     height: layout.input.height,
     borderRadius: layout.input.borderRadius,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
     paddingHorizontal: layout.input.paddingHorizontal,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: glassSurface.tintLight,
     ...typography.bodyLarge,
     color: colors.textPrimary,
   },
@@ -445,9 +448,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
   },
   chipSelected: {
     borderColor: colors.primary,
@@ -465,17 +468,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
   },
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
+    borderBottomWidth: glassBorder.base,
+    borderBottomColor: glassBorder.colorLight,
   },
   toggleLabel: {
     ...typography.bodyMedium,

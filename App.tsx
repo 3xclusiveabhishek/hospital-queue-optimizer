@@ -1,12 +1,12 @@
-import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityIndicator, Text, View, StyleSheet } from 'react-native';
+import { useEffect } from 'react';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthNavigator } from './src/navigation/AuthNavigator';
 import { useAuthStore } from './src/store/authStore';
-import { colors, typography, spacing } from './src/theme';
+import { colors, typography, spacing, glassElevation, glassBorder, glassSurface } from './src/theme';
 
 const navTheme = {
   ...DefaultTheme,
@@ -15,7 +15,7 @@ const navTheme = {
     background: colors.background,
     card: colors.surface,
     text: colors.textPrimary,
-    border: colors.borderLight,
+    border: glassBorder.color,
     primary: colors.primary,
   },
 };
@@ -31,7 +31,8 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <View style={styles.splash}>
+      <View style={[styles.splash, glassElevation.xl]}>
+        <View style={[styles.splashGlass, glassElevation.lg, { borderColor: glassBorder.colorFocus }]} />
         <Text style={styles.splashMark}>+</Text>
         <Text style={styles.splashTitle}>Hospital Smart Queue</Text>
         <ActivityIndicator size="small" color={colors.primary} style={styles.loader} />
@@ -42,7 +43,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer theme={navTheme}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {isAuthenticated ? <AppNavigator /> : <AuthNavigator />}
       </NavigationContainer>
     </SafeAreaProvider>
@@ -55,6 +56,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  splashGlass: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: glassSurface.tintLight,
+    borderWidth: glassBorder.base,
   },
   splashMark: {
     fontSize: 36,

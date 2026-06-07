@@ -62,97 +62,118 @@ export const palette = {
   gray800: '#1F2937',
   gray900: '#111827',
   black: '#000000',
+
+  // Glassmorphism surfaces (dark theme)
+  glassTint: 'rgba(255, 255, 255, 0.08)',
+  glassTintLight: 'rgba(255, 255, 255, 0.05)',
+  glassTintStrong: 'rgba(255, 255, 255, 0.12)',
+  glassStroke: 'rgba(255, 255, 255, 0.15)',
+  glassStrokeLight: 'rgba(255, 255, 255, 0.08)',
+  glassStrokeStrong: 'rgba(255, 255, 255, 0.25)',
+  glassGlow: 'rgba(255, 255, 255, 0.05)',
 } as const;
 
 export const colors = {
-  // Backgrounds
-  background: palette.gray50,
-  backgroundSecondary: palette.white,
-  surface: palette.white,
-  surfaceElevated: palette.white,
-  surfaceDark: palette.gray900,
+  // Backgrounds - dark gradient theme
+  background: '#0B1220',
+  backgroundSecondary: '#111B2A',
+  surface: 'rgba(255, 255, 255, 0.07)',
+  surfaceElevated: 'rgba(255, 255, 255, 0.10)',
+  surfaceDark: '#0A0F1A',
+  surfaceCard: '#1E293B',
 
   // Borders
-  border: palette.gray300,
-  borderLight: palette.gray200,
-  borderFocus: palette.medical600,
-  borderSubtle: palette.gray100,
+  border: 'rgba(255, 255, 255, 0.12)',
+  borderLight: 'rgba(255, 255, 255, 0.07)',
+  borderFocus: 'rgba(59, 130, 246, 0.6)',
+  borderSubtle: 'rgba(255, 255, 255, 0.05)',
 
   // Primary brand
-  primary: palette.medical600,
-  primaryLight: palette.medical50,
-  primaryMuted: '#E8F4F8',
-  primaryDark: palette.medical700,
+  primary: '#3B82F6',
+  primaryLight: palette.blue400,
+  primaryMuted: 'rgba(59, 130, 246, 0.15)',
+  primaryDark: '#1D4ED8',
   primaryAccent: palette.blue500,
 
-  // Text hierarchy
-  textPrimary: palette.gray900,
-  textSecondary: palette.gray600,
-  textTertiary: palette.gray500,
-  textOnPrimary: palette.white,
-  textOnDark: palette.white,
-  textOnDanger: palette.white,
-  textMuted: palette.gray400,
+  // Text hierarchy - light on dark
+  textPrimary: '#F9FAFB',
+  textSecondary: '#CBD5E1',
+  textTertiary: '#94A3B8',
+  textOnPrimary: '#FFFFFF',
+  textOnDark: '#F9FAFB',
+  textOnDanger: '#FFFFFF',
+  textMuted: '#64748B',
 
   // Status colors - Priority levels
-  critical: palette.red600,
-  criticalBg: palette.red50,
-  criticalLight: palette.red100,
+  critical: palette.red500,
+  criticalBg: 'rgba(239, 68, 68, 0.18)',
+  criticalLight: 'rgba(239, 68, 68, 0.25)',
 
-  high: palette.amber600,
-  highBg: palette.amber50,
-  highLight: palette.amber100,
+  high: palette.amber500,
+  highBg: 'rgba(245, 158, 11, 0.18)',
+  highLight: 'rgba(245, 158, 11, 0.25)',
 
-  medium: palette.blue600,
-  mediumBg: palette.blue50,
-  mediumLight: palette.blue100,
+  medium: palette.blue500,
+  mediumBg: 'rgba(59, 130, 246, 0.18)',
+  mediumLight: 'rgba(59, 130, 246, 0.25)',
 
-  low: palette.green600,
-  lowBg: palette.green50,
-  lowLight: palette.green100,
+  low: palette.green500,
+  lowBg: 'rgba(34, 197, 94, 0.18)',
+  lowLight: 'rgba(34, 197, 94, 0.25)',
 
   // Semantic colors
-  success: palette.green600,
-  successBg: palette.green50,
-  successLight: palette.green100,
+  success: palette.green500,
+  successBg: 'rgba(34, 197, 94, 0.18)',
+  successLight: 'rgba(34, 197, 94, 0.25)',
 
   warning: palette.amber500,
-  warningBg: palette.amber50,
-  warningLight: palette.amber100,
+  warningBg: 'rgba(245, 158, 11, 0.18)',
+  warningLight: 'rgba(245, 158, 11, 0.25)',
 
   danger: palette.red600,
-  dangerBg: palette.red50,
-  dangerLight: palette.red100,
+  dangerBg: 'rgba(239, 68, 68, 0.18)',
+  dangerLight: 'rgba(239, 68, 68, 0.25)',
 
-  info: palette.blue500,
-  infoBg: palette.blue50,
-  infoLight: palette.blue100,
+  info: palette.blue400,
+  infoBg: 'rgba(59, 130, 246, 0.18)',
+  infoLight: 'rgba(59, 130, 246, 0.25)',
 
   ai: palette.purple500,
-  aiBg: palette.purple50,
-  aiLight: palette.purple100,
+  aiBg: 'rgba(168, 85, 247, 0.18)',
+  aiLight: 'rgba(168, 85, 247, 0.25)',
 
-  overlay: 'rgba(0, 0, 0, 0.4)',
-  overlayLight: 'rgba(0, 0, 0, 0.04)',
+  overlay: 'rgba(0, 0, 0, 0.5)',
+  overlayLight: 'rgba(0, 0, 0, 0.2)',
 
-  shadow: 'rgba(0, 0, 0, 0.06)',
-  shadowMedium: 'rgba(0, 0, 0, 0.1)',
-  shadowHeavy: 'rgba(0, 0, 0, 0.16)',
+  shadow: 'rgba(0, 0, 0, 0.3)',
+  shadowMedium: 'rgba(0, 0, 0, 0.4)',
+  shadowHeavy: 'rgba(0, 0, 0, 0.5)',
 } as const;
 
 export const gradients = {
+  appBackground: ['#0B1220', '#1A1F2E', '#0F172A'],
   primaryHeader: [palette.blue500, palette.blue600],
+  primaryGradient: ['#00D2FF', '#3A7BD5'],
+  primaryGradientAlt: ['#667EEA', '#764BA2'],
   darkHero: [palette.gray800, '#2C2C2E'],
   successBar: [palette.green500, palette.green600],
   dangerBar: [palette.red500, palette.red600],
   warmCard: [palette.gray50, palette.white],
   coolCard: [palette.blue50, palette.white],
   aiGlow: [palette.purple500, palette.purple600],
+  glassCard: ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.04)'],
+  glassCardLight: ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.08)'],
+  glassBorder: 'rgba(255,255,255,0.15)',
+  glassBorderLight: 'rgba(255,255,255,0.08)',
+  glassBorderFocus: 'rgba(255,255,255,0.35)',
+  glassShadow: 'rgba(0,0,0,0.25)',
+  glassTint: 'rgba(255,255,255,0.06)',
+  glassTintHover: 'rgba(255,255,255,0.12)',
 } as const;
 
 export const priorityColors = {
-  critical: { bg: colors.criticalBg, text: colors.critical, label: 'Critical' },
-  high: { bg: colors.highBg, text: colors.high, label: 'High' },
-  medium: { bg: colors.mediumBg, text: colors.medium, label: 'Medium' },
-  low: { bg: colors.lowBg, text: colors.low, label: 'Low' },
+  critical: { bg: colors.criticalBg, text: colors.critical, label: 'Critical', glow: 'rgba(239,68,68,0.35)' },
+  high: { bg: colors.highBg, text: colors.high, label: 'High', glow: 'rgba(245,158,11,0.35)' },
+  medium: { bg: colors.mediumBg, text: colors.medium, label: 'Medium', glow: 'rgba(59,130,246,0.35)' },
+  low: { bg: colors.lowBg, text: colors.low, label: 'Low', glow: 'rgba(34,197,94,0.35)' },
 } as const;

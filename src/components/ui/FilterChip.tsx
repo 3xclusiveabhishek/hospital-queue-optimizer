@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, typography, spacing, radii } from '../../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface } from '../../theme';
 
 interface FilterChipProps {
   label: string;
@@ -28,23 +28,19 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 4,
     borderRadius: radii.full,
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   chipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: glassSurface.tintPrimary,
     borderColor: colors.primary,
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
+    borderWidth: glassBorder.width,
   },
   chipPressed: {
     opacity: 0.88,
     transform: [{ scale: 0.97 }],
+    backgroundColor: glassSurface.tintHover,
   },
   text: {
     ...typography.caption,

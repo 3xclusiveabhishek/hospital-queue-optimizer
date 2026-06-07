@@ -2,7 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { RoleSelectScreen } from '../screens/auth/RoleSelectScreen';
-import { colors, typography } from '../theme';
+import { colors, typography, glassElevation, glassBorder } from '../theme';
 
 export type AuthStackParamList = {
   Login: undefined;

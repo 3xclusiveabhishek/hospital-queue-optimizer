@@ -1,11 +1,11 @@
 import { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography, spacing, radii, elevation } from '../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface } from '../theme';
 
 interface SectionCardProps {
   title: string;
   subtitle?: string;
-  variant?: 'default' | 'elevated' | 'muted';
+  variant?: 'default' | 'elevated' | 'muted' | 'gradient';
 }
 
 export function SectionCard({ 
@@ -19,6 +19,7 @@ export function SectionCard({
       styles.container,
       variant === 'elevated' && styles.elevated,
       variant === 'muted' && styles.muted,
+      variant === 'gradient' && styles.gradient,
     ]}>
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
@@ -35,23 +36,26 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   elevated: {
-    borderColor: 'transparent',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
+    backgroundColor: glassSurface.tintStrong,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.colorFocus,
+    ...glassElevation.md,
   },
   muted: {
-    backgroundColor: colors.background,
-    borderColor: colors.borderLight,
+    backgroundColor: glassSurface.tintLight,
+    borderColor: glassBorder.colorLight,
+    ...glassElevation.none,
+  },
+  gradient: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.colorActive,
+    ...glassElevation.md,
   },
   header: {
     marginBottom: spacing.md,

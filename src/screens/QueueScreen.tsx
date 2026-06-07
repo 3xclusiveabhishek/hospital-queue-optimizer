@@ -8,12 +8,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, typography, spacing, radii, elevation, priorityColors } from '../theme';
 import { QueueTicketCard } from '../components/QueueTicketCard';
 import { FilterChip, ScreenHero } from '../components/ui';
 import { useQueueStore } from '../store/queueStore';
 import { QueuePriority, QueueStatus } from '../types/domain';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface, priorityColors } from '../theme';
 
 const priorities: { label: string; value: QueuePriority | 'all' }[] = [
   { label: 'All', value: 'all' },
@@ -80,10 +80,10 @@ export function QueueScreen() {
             />
 
             {nextTicket ? (
-              <View style={styles.nextCard}>
+              <View style={[styles.nextCard, { borderColor: priorityColors[nextTicket.priority].text }]}>
                 <View style={styles.nextHeader}>
                   <Text style={styles.nextLabel}>Next patient</Text>
-                  <View style={[styles.priorityBadge, { backgroundColor: priorityColors[nextTicket.priority].bg }]}>
+                  <View style={[styles.priorityBadge, { backgroundColor: priorityColors[nextTicket.priority].bg, borderColor: priorityColors[nextTicket.priority].text }]}>
                     <Text style={[styles.priorityText, { color: priorityColors[nextTicket.priority].text }]}>
                       {priorityColors[nextTicket.priority].label}
                     </Text>
@@ -103,7 +103,7 @@ export function QueueScreen() {
               {priorityCounts.map((item) => {
                 const pc = priorityColors[item.priority];
                 return (
-                  <View key={item.priority} style={[styles.laneCard, { borderTopColor: pc.text }]}>
+                  <View key={item.priority} style={[styles.laneCard, { borderTopColor: pc.text, backgroundColor: glassSurface.tint, borderLeftColor: glassBorder.color, borderRightColor: glassBorder.color, borderBottomColor: glassBorder.color }]}>
                     <Text style={[styles.laneCount, { color: pc.text }]}>{item.count}</Text>
                     <Text style={styles.laneLabel}>{pc.label}</Text>
                   </View>
@@ -111,7 +111,7 @@ export function QueueScreen() {
               })}
             </View>
 
-            <View style={styles.searchContainer}>
+            <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: glassBorder.color }]}>
               <Text style={styles.searchPrefix}>Search</Text>
               <TextInput
                 style={styles.searchInput}
@@ -196,11 +196,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing['5xl'],
   },
   nextCard: {
-    backgroundColor: colors.surfaceDark,
+    backgroundColor: glassSurface.tintStrong,
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    ...elevation.md,
+    borderWidth: glassBorder.base,
+    ...glassElevation.md,
   },
   nextHeader: {
     flexDirection: 'row',
@@ -241,6 +242,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
+    borderWidth: 1,
+    ...glassElevation.sm,
   },
   priorityText: {
     ...typography.caption,
@@ -253,12 +256,12 @@ const styles = StyleSheet.create({
   },
   laneCard: {
     flex: 1,
-    backgroundColor: colors.surface,
     borderRadius: radii.lg,
     padding: spacing.lg,
     alignItems: 'center',
+    borderWidth: glassBorder.base,
     borderTopWidth: 3,
-    ...elevation.sm,
+    ...glassElevation.sm,
   },
   laneCount: {
     ...typography.headingLarge,
@@ -271,12 +274,12 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radii.full,
     paddingHorizontal: spacing.lg,
     minHeight: 44,
     marginBottom: spacing.lg,
-    ...elevation.sm,
+    borderWidth: glassBorder.width,
+    ...glassElevation.sm,
   },
   searchPrefix: {
     ...typography.bodyMedium,
@@ -322,9 +325,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
+    backgroundColor: glassSurface.tint,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
   },
   sortChipActive: {
     backgroundColor: colors.textPrimary,

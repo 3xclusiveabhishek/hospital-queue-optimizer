@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { colors, typography, spacing, radii, elevation, layout, priorityColors } from '../theme';
+import { colors, typography, spacing, radii, glassElevation, layout, priorityColors, glassBorder, glassSurface } from '../theme';
 import { computeTriageScore, scoreToPriority, severityBands } from '../utils/triageEngine';
 import { QueuePriority, SymptomCategory, VitalSigns } from '../types/domain';
 import { useQueueStore } from '../store/queueStore';
@@ -404,11 +404,13 @@ const styles = StyleSheet.create({
   },
   flowCard: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     padding: spacing.md,
     marginBottom: spacing.lg,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   flowStep: {
     flex: 1,
@@ -431,11 +433,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   cardTitle: {
     ...typography.headingMedium,
@@ -451,9 +455,9 @@ const styles = StyleSheet.create({
   input: {
     height: layout.input.height,
     borderRadius: layout.input.borderRadius,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
     paddingHorizontal: layout.input.paddingHorizontal,
     ...typography.bodyMedium,
     color: colors.textPrimary,
@@ -461,9 +465,9 @@ const styles = StyleSheet.create({
   },
   textArea: {
     borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
     padding: spacing.md,
     ...typography.bodyMedium,
     color: colors.textPrimary,
@@ -481,9 +485,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
   },
   catChipSelected: {
     borderColor: colors.primary,
@@ -531,12 +535,13 @@ const styles = StyleSheet.create({
     height: 32,
   },
   scoreCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    borderWidth: 2,
-    ...elevation.md,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.md,
     alignItems: 'center',
   },
   scoreHeader: {
@@ -636,9 +641,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: spacing.sm,
     borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
     alignItems: 'center',
+    backgroundColor: glassSurface.tintLight,
   },
   overrideChipText: {
     ...typography.caption,
@@ -648,10 +654,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     height: layout.input.height,
     borderRadius: layout.input.borderRadius,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
     paddingHorizontal: layout.input.paddingHorizontal,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: glassSurface.tintLight,
     ...typography.bodyMedium,
     color: colors.textPrimary,
   },

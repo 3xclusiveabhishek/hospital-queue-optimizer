@@ -8,7 +8,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, typography, spacing, radii, elevation, priorityColors } from '../theme';
 import { AnimatedCounter } from '../components/AnimatedCounter';
 import { QueueTicketCard } from '../components/QueueTicketCard';
 import { useAuthStore } from '../store/authStore';
@@ -20,6 +19,7 @@ import { DashboardMetrics, QueuePriority, QueueTicket, UserRole } from '../types
 import { fetchDashboardMetrics } from '../services/api';
 import { USE_LIVE_API } from '../config';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface, priorityColors } from '../theme';
 
 const roleCopy: Record<UserRole, { title: string; subtitle: string; focus: string }> = {
   patient: {
@@ -104,7 +104,7 @@ export function OverviewScreen() {
           <Text style={styles.subtitle}>{copy.subtitle}</Text>
           <View style={styles.identityRow}>
             <Text style={styles.identityName}>{user?.name ?? 'Demo User'}</Text>
-            <View style={styles.roleBadge}>
+            <View style={[styles.roleBadge, { backgroundColor: glassSurface.tint, borderColor: glassBorder.color }]}>
               <Text style={styles.roleText}>{role.toUpperCase()}</Text>
             </View>
           </View>
@@ -433,7 +433,7 @@ function AdminDashboard({
 
 function MetricCard({ label, value, suffix = '', tone }: { label: string; value: number; suffix?: string; tone: Tone }) {
   return (
-    <View style={styles.metricCard}>
+    <View style={[styles.metricCard, { borderColor: toneColor(tone) }]}>
       <AnimatedCounter value={value} suffix={suffix} style={[styles.metricValue, { color: toneColor(tone) }]} label={label} />
     </View>
   );
@@ -442,7 +442,7 @@ function MetricCard({ label, value, suffix = '', tone }: { label: string; value:
 function ResourceMini({ label, available, total, color }: { label: string; available: number; total: number; color: string }) {
   const pct = total > 0 ? Math.round((available / total) * 100) : 0;
   return (
-    <View style={styles.resourceCard}>
+    <View style={[styles.resourceCard, { borderColor: color }]}>
       <Text style={styles.resourceCount}>{available}/{total}</Text>
       <Text style={styles.resourceLabel}>{label}</Text>
       <View style={styles.progressTrack}>
@@ -586,10 +586,11 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   roleBadge: {
-    backgroundColor: colors.background,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
+    borderWidth: glassBorder.base,
+    ...glassElevation.sm,
   },
   roleText: {
     ...typography.tiny,
@@ -597,12 +598,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   logoutBtn: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.full,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
     alignSelf: 'flex-start',
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   logoutText: {
     ...typography.caption,
@@ -623,7 +626,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     padding: spacing.xl,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   metricValue: {
     ...typography.displayMedium,
@@ -636,7 +641,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.lg,
-    ...elevation.md,
+    ...glassElevation.md,
   },
   heroLabel: {
     ...typography.bodySmall,
@@ -665,20 +670,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   workbench: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     padding: spacing.xl,
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    ...elevation.sm,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   cardTitle: {
     ...typography.headingMedium,
@@ -690,11 +697,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   hospitalCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   hospitalHeader: {
     flexDirection: 'row',
@@ -723,7 +732,7 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     height: 6,
-    backgroundColor: colors.borderLight,
+    backgroundColor: glassBorder.colorLight,
     borderRadius: radii.full,
     overflow: 'hidden',
     marginTop: spacing.md,
@@ -740,15 +749,15 @@ const styles = StyleSheet.create({
   },
   optionChip: {
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.backgroundSecondary,
+    borderColor: glassBorder.color,
+    backgroundColor: glassSurface.tintLight,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   optionChipActive: {
     borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: glassSurface.tintPrimary,
   },
   optionText: {
     ...typography.caption,
@@ -768,12 +777,12 @@ const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 88,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.color,
     borderRadius: radii.md,
     padding: spacing.md,
     color: colors.textPrimary,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: glassSurface.tintLight,
     marginTop: spacing.lg,
     textAlignVertical: 'top',
     ...typography.bodyMedium,
@@ -789,10 +798,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.color,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: glassSurface.tint,
   },
   ratingButtonActive: {
     backgroundColor: colors.primary,
@@ -812,6 +822,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingVertical: spacing.md + 2,
     alignItems: 'center',
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.colorFocus,
+    ...glassElevation.sm,
   },
   primaryButtonText: {
     ...typography.buttonLarge,
@@ -823,11 +836,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   reportCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   reportText: {
     ...typography.bodySmall,
@@ -842,10 +857,10 @@ const styles = StyleSheet.create({
   },
   insightCard: {
     width: '47%',
-    borderWidth: 1,
+    borderWidth: glassBorder.base,
     borderRadius: radii.lg,
     padding: spacing.md,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: glassSurface.tintLight,
   },
   insightValue: {
     ...typography.headingLarge,
@@ -864,7 +879,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     padding: spacing.md,
-    ...elevation.sm,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   resourceCount: {
     ...typography.headingMedium,

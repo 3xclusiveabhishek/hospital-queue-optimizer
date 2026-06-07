@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { QueuePriority } from '../types/domain';
-import { priorityColors, spacing, radii, typography } from '../theme';
+import { priorityColors, spacing, radii, typography, glassElevation, glassSurface } from '../theme';
 
 interface PriorityBadgeProps {
   priority: QueuePriority;
@@ -14,7 +14,7 @@ export function PriorityBadge({ priority, size = 'md' }: PriorityBadgeProps) {
     <View
       style={[
         styles.badge,
-        { backgroundColor: pc.bg },
+        { backgroundColor: pc.bg, borderColor: pc.text },
         isSmall && styles.badgeSmall,
       ]}
     >
@@ -37,11 +37,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignSelf: 'flex-start',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 1,
+    borderWidth: 1,
+    ...glassElevation.sm,
   },
   badgeSmall: {
     paddingHorizontal: spacing.sm,

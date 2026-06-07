@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, typography, spacing, radii, layout } from '../../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface, layout } from '../../theme';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types/domain';
 import { AppButton } from '../../components/ui';
@@ -183,7 +183,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
   },
   statusDot: {
     width: 8,
@@ -206,9 +208,9 @@ const styles = StyleSheet.create({
   },
   input: {
     ...layout.input,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
+    backgroundColor: glassSurface.tintLight,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
     ...typography.bodyLarge,
     color: colors.textPrimary,
     marginBottom: spacing.md,
@@ -239,9 +241,11 @@ const styles = StyleSheet.create({
     marginTop: -spacing.sm,
   },
   roleList: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassSurface.tint,
     borderRadius: radii.xl,
     overflow: 'hidden',
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
   },
   roleRow: {
     flexDirection: 'row',

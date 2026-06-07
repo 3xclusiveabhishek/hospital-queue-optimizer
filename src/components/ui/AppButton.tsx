@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
-import { colors, typography, layout } from '../../theme';
+import { colors, typography, layout, glassElevation, glassBorder, glassSurface } from '../../theme';
 
 interface AppButtonProps {
   label: string;
@@ -35,7 +35,7 @@ export function AppButton({
         isSecondary && styles.secondary,
         isDanger && styles.danger,
         variant === 'ghost' && styles.ghost,
-        (pressed && !disabled) && styles.pressed,
+        pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
@@ -89,32 +89,32 @@ const styles = StyleSheet.create({
   },
   primary: {
     backgroundColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.colorFocus,
+    ...glassElevation.md,
   },
   secondary: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: glassBorder.width,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   danger: {
     backgroundColor: colors.danger,
-    shadowColor: colors.danger,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: glassBorder.base,
+    borderColor: 'rgba(239,68,68,0.3)',
+    ...glassElevation.md,
   },
   ghost: {
-    backgroundColor: 'transparent',
+    backgroundColor: glassSurface.tintLight,
     height: 44,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.colorLight,
   },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.88,
     transform: [{ scale: 0.98 }],
+    backgroundColor: glassSurface.tintHover,
   },
   disabled: {
     opacity: 0.5,
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   labelSmall: {
-    ...typography.bodySemall,
+    ...typography.bodySmall,
     fontSize: 12,
   },
   labelMedium: {

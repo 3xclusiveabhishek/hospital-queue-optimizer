@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography, spacing, radii } from '../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface } from '../theme';
 
 interface StatChipProps {
   label: string;
@@ -24,13 +24,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing.lg,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   value: {
     ...typography.metric,

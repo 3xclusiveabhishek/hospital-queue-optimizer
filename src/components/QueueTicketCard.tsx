@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { QueueStatus, QueueTicket } from '../types/domain';
-import { colors, typography, spacing, radii, elevation, priorityColors } from '../theme';
+import { colors, typography, spacing, radii, glassElevation, glassBorder, glassSurface, priorityColors } from '../theme';
 
 interface QueueTicketCardProps {
   ticket: QueueTicket;
@@ -35,7 +35,7 @@ export function QueueTicketCard({ ticket, onPress, compact }: QueueTicketCardPro
             </Text>
             <Text style={styles.tokenText}>Token #{ticket.tokenNumber}</Text>
           </View>
-          <View style={[styles.priorityBadge, { backgroundColor: pc.bg }]}>
+          <View style={[styles.priorityBadge, { backgroundColor: pc.bg, borderColor: pc.text }]}>
             <Text style={[styles.priorityText, { color: pc.text }]}>{pc.label}</Text>
           </View>
         </View>
@@ -68,17 +68,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    borderWidth: glassBorder.base,
+    borderColor: glassBorder.color,
+    ...glassElevation.sm,
   },
   cardPressed: {
     opacity: 0.92,
     transform: [{ scale: 0.98 }],
+    backgroundColor: glassSurface.tintHover,
   },
   content: {
     padding: spacing.lg,
@@ -107,6 +104,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
+    borderWidth: 1,
+    ...glassElevation.sm,
   },
   priorityText: {
     ...typography.caption,
